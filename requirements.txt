@@ -1,4 +1,4 @@
-# Pinned with every transitive dependency (Python 3.12, linux/amd64) from requirements.in.
+# Pinned with every transitive dependency (Python 3.13, linux/amd64) from requirements.in.
 # Edit requirements.in, then re-resolve and update this file in the same change
 # (e.g. pip-compile requirements.in, or pip install -r requirements.in && pip freeze).
 # The Dockerfile installs only from this file, so every build gets the same versions.
@@ -23,6 +23,7 @@ pydantic==2.14.3
 pydantic_core==2.50.4
 redis==8.1.0
 sniffio==1.3.1
+SQLAlchemy==2.1.10
 starlette==1.10.0
 truststore==0.10.5
 typing-inspection==0.4.5

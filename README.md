@@ -58,12 +58,57 @@ The application covers the 24 required features (FR-01 … FR-24) in five groups
 
 ## Tech stack
 
-_To be decided._
+- **Python 3.13**, **FastAPI**, **Uvicorn**
+- **SQLAlchemy 2** with **PostgreSQL** (VibeHub component, `DATABASE_URL`);
+  SQLite is used automatically for local development and tests
+- **pytest** + **pytest-cov** for tests, **ruff** for lint, **bandit** (SAST) and
+  **pip-audit** (dependency scan)
+- **Docker**: multi-stage image on `python:3.13.18-slim-trixie`, non-root user, port 8080
 
 ## How to run
 
-_To be added._
+Locally (uses a temporary SQLite file, data is not durable):
+
+```bash
+python -m venv .venv
+.venv/Scripts/activate            # Windows; on macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+uvicorn main:app --port 8080
+```
+
+Then open http://localhost:8080/docs (Swagger UI).
+
+Tests and checks:
+
+```bash
+pytest --cov=app              # unit + API tests with coverage
+ruff check app tests          # lint
+bandit -r app -ll             # SAST
+pip-audit -r requirements.txt # known vulnerabilities in dependencies
+```
+
+On VibeHub, the linked Postgres component injects `DATABASE_URL`; nothing is set by hand.
+
+| Environment variable | Set by | Purpose |
+|---|---|---|
+| `DATABASE_URL` | VibeHub (Postgres component) | Database connection |
+| `PORT` | Dockerfile (8080) | Listen port |
+| `VK_*` | VibeHub | SSO, AI and mail gateways (optional) |
 
 ## Project structure
 
-_To be added._
+```
+main.py                    FastAPI app: startup, health probes, routers
+app/
+  config.py                settings from environment variables
+  db.py                    database engine, session per request, table creation
+  models.py                tables: project, epic, requirement, test case, step, sprint, run, result
+  status.py                status rules (pure functions)
+  tracking.py              current status of stored objects (uses status.py)
+  routers/requirements.py  /requirements API
+tests/                     pytest tests (status rules, models, API)
+docs/AI-LOG.md             AI use log
+Dockerfile                 container image
+```
+
+Health endpoints: `GET /healthz` (process is up) and `GET /readyz` (database answers).

@@ -4,3 +4,4 @@ httpx
 openai
 redis
 psycopg[binary]
+sqlalchemy
