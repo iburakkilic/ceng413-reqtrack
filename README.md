@@ -121,6 +121,7 @@ app/
   routers/requirements.py  /requirements API
 tests/                     pytest tests (status rules, models, API)
 docs/AI-LOG.md             AI use log
+docs/AI-PROMPT.md          shared prompt for AI coding tools (give it to your AI first)
 .github/workflows/ci.yml   CI pipeline
 ruff.toml                  lint settings
 Dockerfile                 container image
