@@ -33,6 +33,7 @@ import hmac
 import json
 import logging
 import os
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Annotated
 from urllib.parse import quote
@@ -44,6 +45,11 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from openai import OpenAI
 from pydantic import BaseModel
+from sqlalchemy.orm import sessionmaker
+
+from app.config import load_settings
+from app.db import check_db, init_db, make_engine
+from app.routers import requirements as requirements_router
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("vibehub-sample")
@@ -641,14 +647,43 @@ def landing_text() -> str:
 # FastAPI app
 # =============================================================================
 
-app = FastAPI(title="VibeHub sample")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Startup: connect to the database and create missing tables. Shutdown: close it.
+
+    On VibeHub, DATABASE_URL comes from the linked Postgres component. Without it
+    (local development) a temporary SQLite file is used; that data is NOT durable.
+    """
+    settings = load_settings()
+    if settings.using_local_db:
+        log.warning("Using SQLite, not Postgres: data is not durable (link Postgres on VibeHub)")
+    engine = make_engine(settings.database_url)
+    init_db(engine)
+    app.state.engine = engine
+    app.state.session_factory = sessionmaker(bind=engine, expire_on_commit=False)
+    yield
+    engine.dispose()
 
 
+app = FastAPI(title="ReqTrack", lifespan=lifespan)
+
+
+# Register probes BEFORE auth — otherwise K8s readiness redirects to login.
 @app.get("/healthz")
-@app.get("/readyz")
-async def probes() -> PlainTextResponse:
-    # Register probes BEFORE auth — otherwise K8s readiness redirects to login.
+async def healthz() -> PlainTextResponse:
+    # Liveness: the process is running.
     return PlainTextResponse("ok")
+
+
+@app.get("/readyz")
+def readyz(request: Request) -> PlainTextResponse:
+    # Readiness: take traffic only while the database answers.
+    if check_db(request.app.state.engine):
+        return PlainTextResponse("ok")
+    return PlainTextResponse("database unavailable", status_code=503)
+
+
+app.include_router(requirements_router.router)
 
 
 @app.get("/login")
@@ -737,35 +772,5 @@ async def mail_test(body: MailTestBody):
     )
 
 
-# uvicorn main:app --host 0.0.0.0 --port \${PORT:-8000}
-from pydantic import BaseModel
-
-class RequirementCreate(BaseModel):
-    title: str
-    description: str = ""
-
-fake_requirements = [
-    {"id": 1, "title": "Kullanıcı girişi", "description": "Temel giriş gereksinimi"}
-]
-
-@app.get("/requirements")
-def list_requirements():
-    return fake_requirements
-
-@app.post("/requirements")
-def add_requirement(item: RequirementCreate):
-    new_item = {
-        "id": len(fake_requirements) + 1,
-        "title": item.title,
-        "description": item.description,
-    }
-    fake_requirements.append(new_item)
-    return new_item
-
-@app.get("/healthz")
-def healthz():
-    return {"status": "ok"}
-
-@app.get("/readyz")
-def readyz():
-    return {"status": "ready"}
+# Run locally: uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}
+# Requirements API: app/routers/requirements.py (stored in the database).
