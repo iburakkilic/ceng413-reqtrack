@@ -43,6 +43,32 @@ The application covers the 24 required features (FR-01 … FR-24) in five groups
 | Test case | Any step **fails** → test **failed** · all steps **pass** → test **passed** |
 | Requirement | All linked tests **passed** → **verified** · any test **failed** → **failed** · some tests **not run** → **waiting** |
 
+### API and progress
+
+Interactive documentation: `/docs` (Swagger UI).
+
+| Block | Endpoints | Status |
+|---|---|---|
+| 1. Project & Epic (FR-01 … FR-04) | | not started |
+| 2. Requirements (FR-05 … FR-08) | `POST /requirements`, `GET /requirements`, `GET /requirements/{id}`, `PATCH /requirements/{id}`, `DELETE /requirements/{id}` | API done |
+| 3. Test cases (FR-09 … FR-13) | | not started |
+| 4. Sprints (FR-14 … FR-17) | | not started |
+| 5. Execution & live status (FR-18 … FR-24) | | status rules done (`app/status.py`) |
+
+Requirements API rules:
+
+- A requirement needs a title and at least one acceptance criterion. Codes are
+  `REQ-001`, `REQ-002`, … per project (highest number in use + 1).
+- Without `epic_id`, a requirement goes into a "Default project" / "General" epic until
+  the project and epic API exists.
+- `PATCH` changes only the fields sent; `acceptance_criteria` replaces the whole list.
+  An epic can only be changed to another epic of the same project.
+- `GET /requirements` filters: `project_id`, `epic_id`, `priority`, `status`, `q`
+  (text in code, title or description) and `include_archived`.
+- `GET /requirements/{id}` also lists the linked test cases with their current status.
+- Requirements of an archived project or epic are read-only (409) and hidden from the
+  list by default.
+
 ---
 
 ## Engineering principles
