@@ -12,8 +12,8 @@ RUN sh /tmp/vibehub-debian-upgrade.sh && rm /tmp/vibehub-debian-upgrade.sh \
 COPY --from=builder /install /usr/local
 COPY --chown=appuser:appgroup . .
 USER appuser
-ENV PORT=8000
-EXPOSE 8000
+ENV PORT=8080
+EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c \
   "import os, urllib.request; urllib.request.urlopen(f'http://localhost:{os.environ.get(\"PORT\", \"8000\")}/healthz')"
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}"]
