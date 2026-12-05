@@ -34,7 +34,7 @@ import json
 import logging
 import os
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 from urllib.parse import quote
 
@@ -95,8 +95,14 @@ class VibehubAuth:
         # and email is not an identifier (the same address can exist in two organisations).
         identity = resp.json()
         if not identity.get("user_key"):  # never fall back to email / bare sub
-            raise HTTPException(status_code=401, detail="token response without user_key")
-        log.info("sso: session started user_key=%s idp=%s", identity.get("user_key"), identity.get("idp_label"))
+            raise HTTPException(
+                status_code=401, detail="token response without user_key"
+            )
+        log.info(
+            "sso: session started user_key=%s idp=%s",
+            identity.get("user_key"),
+            identity.get("idp_label"),
+        )
         return identity
 
 
@@ -143,7 +149,9 @@ async def require_login(request: Request) -> dict:
         if request.url.query:
             return_to += "?" + request.url.query
         log.info("sso: redirecting to login path=%s", request.url.path)
-        raise HTTPException(status_code=307, headers={"Location": auth.login_url(return_to)})
+        raise HTTPException(
+            status_code=307, headers={"Location": auth.login_url(return_to)}
+        )
     return user
 
 
@@ -151,9 +159,13 @@ def require_role(role: str):
     """AUTHORIZATION — your rules, not the platform's."""
 
     async def _dep(user: Annotated[dict, Depends(require_login)]) -> dict:
-        if not app_has_role(user, role):  # e.g. look up user["user_key"] in your DB (never email / bare sub)
+        if not app_has_role(
+            user, role
+        ):  # e.g. look up user["user_key"] in your DB (never email / bare sub)
             log.warning("authz: forbidden role=%s email=%s", role, user.get("email"))
-            raise HTTPException(status_code=403, detail="forbidden — your app decides authorization")
+            raise HTTPException(
+                status_code=403, detail="forbidden — your app decides authorization"
+            )
         return user
 
     return _dep
@@ -192,7 +204,13 @@ def dashboard_payload(user: dict) -> dict:
     rf = smoke_s3("RUSTFS")
     log.info(
         "app: user=%s postgres=%s redis=%s dragonfly=%s minio=%s seaweedfs=%s rustfs=%s",
-        user.get("email"), pg, rd, df, mn, sw, rf,
+        user.get("email"),
+        pg,
+        rd,
+        df,
+        mn,
+        sw,
+        rf,
     )
     return {
         "signed_in_as": user.get("email"),
@@ -243,7 +261,12 @@ def load_ai_config() -> dict:
         model = "gpt-4o-mini"
 
     client = OpenAI(api_key=api_key, base_url=base_url) if api_key else None
-    return {"api_key": api_key, "model": model, "available": available, "client": client}
+    return {
+        "api_key": api_key,
+        "model": model,
+        "available": available,
+        "client": client,
+    }
 
 
 ai_cfg = load_ai_config()
@@ -257,9 +280,8 @@ class ChatBody(BaseModel):
 def resolve_model(requested: str | None, cfg: dict) -> str:
     requested = (requested or "").strip()
     available: list[str] = cfg["available"]
-    if requested:
-        if not available or requested in available:
-            return requested
+    if requested and (not available or requested in available):
+        return requested
     return cfg["model"]
 
 
@@ -411,7 +433,7 @@ def redis_client() -> redis.Redis | None:
 def _smoke_redis_kv(client: redis.Redis, key: str) -> str:
     """SET + GET with TTL — proves the URL works beyond PING."""
     try:
-        val = datetime.now(timezone.utc).isoformat()
+        val = datetime.now(UTC).isoformat()
         client.set(key, val, ex=120)
         got = client.get(key)
         if got is None:
@@ -468,7 +490,8 @@ def ping_minio() -> str:
     try:
         import urllib.request
 
-        with urllib.request.urlopen(url, timeout=3) as resp:
+        # The scheme is fixed to http/https above, so file:// cannot reach urlopen.
+        with urllib.request.urlopen(url, timeout=3) as resp:  # nosec B310
             if resp.status != 200:
                 return f"error: status {resp.status}"
     except Exception as exc:
@@ -501,19 +524,42 @@ def ping_minio() -> str:
 # no per-bucket virtual hosts.
 
 
-def _s3_request(client: httpx.Client, host: str, access_key: str, secret_key: str,
-                method: str, path: str, body: bytes = b"") -> httpx.Response:
-    now = datetime.now(timezone.utc)
+def _s3_request(
+    client: httpx.Client,
+    host: str,
+    access_key: str,
+    secret_key: str,
+    method: str,
+    path: str,
+    body: bytes = b"",
+) -> httpx.Response:
+    now = datetime.now(UTC)
     amz_date = now.strftime("%Y%m%dT%H%M%SZ")
     day = amz_date[:8]
     payload_hash = hashlib.sha256(body).hexdigest()
     signed_headers = "host;x-amz-content-sha256;x-amz-date"
-    canonical = "\n".join([
-        method, path, "", f"host:{host}", f"x-amz-content-sha256:{payload_hash}",
-        f"x-amz-date:{amz_date}", "", signed_headers, payload_hash,
-    ])
+    canonical = "\n".join(
+        [
+            method,
+            path,
+            "",
+            f"host:{host}",
+            f"x-amz-content-sha256:{payload_hash}",
+            f"x-amz-date:{amz_date}",
+            "",
+            signed_headers,
+            payload_hash,
+        ]
+    )
     scope = f"{day}/us-east-1/s3/aws4_request"
-    to_sign = "\n".join(["AWS4-HMAC-SHA256", amz_date, scope, hashlib.sha256(canonical.encode()).hexdigest()])
+    to_sign = "\n".join(
+        [
+            "AWS4-HMAC-SHA256",
+            amz_date,
+            scope,
+            hashlib.sha256(canonical.encode()).hexdigest(),
+        ]
+    )
     key = ("AWS4" + secret_key).encode()
     for part in (day, "us-east-1", "s3", "aws4_request"):
         key = hmac.new(key, part.encode(), hashlib.sha256).digest()
@@ -522,9 +568,11 @@ def _s3_request(client: httpx.Client, host: str, access_key: str, secret_key: st
         "x-amz-content-sha256": payload_hash,
         "x-amz-date": amz_date,
         "Authorization": f"AWS4-HMAC-SHA256 Credential={access_key}/{scope}, "
-                         f"SignedHeaders={signed_headers}, Signature={signature}",
+        f"SignedHeaders={signed_headers}, Signature={signature}",
     }
-    return client.request(method, path, content=body if method != "GET" else None, headers=headers)
+    return client.request(
+        method, path, content=body if method != "GET" else None, headers=headers
+    )
 
 
 def smoke_s3(prefix: str) -> str:
@@ -544,8 +592,10 @@ def smoke_s3(prefix: str) -> str:
             if mk.status_code not in (200, 409):
                 return f"error: create bucket status {mk.status_code}"
             key = f"/{bucket}/vibehub-smoke/{prefix.lower()}.txt"
-            val = datetime.now(timezone.utc).isoformat()
-            put = _s3_request(client, host, access_key, secret_key, "PUT", key, val.encode())
+            val = datetime.now(UTC).isoformat()
+            put = _s3_request(
+                client, host, access_key, secret_key, "PUT", key, val.encode()
+            )
             if put.status_code != 200:
                 return f"error: put status {put.status_code}"
             get = _s3_request(client, host, access_key, secret_key, "GET", key)
@@ -586,7 +636,9 @@ async def send_mail(to: list[str], subject: str, text: str) -> dict:
     api_url = os.getenv("VK_MAIL_API_URL")
     token = os.getenv("VK_MAIL_TOKEN")
     if not api_url or not token:
-        raise HTTPException(status_code=503, detail="mail disabled — VK_MAIL_TOKEN not set")
+        raise HTTPException(
+            status_code=503, detail="mail disabled — VK_MAIL_TOKEN not set"
+        )
 
     async with httpx.AsyncClient(timeout=10) as client:
         resp = await client.post(
@@ -595,7 +647,9 @@ async def send_mail(to: list[str], subject: str, text: str) -> dict:
             json={"to": to, "subject": subject, "text": text},
         )
     if resp.status_code != 202:
-        log.warning("mail: send failed status=%s body=%s", resp.status_code, resp.text[:200])
+        log.warning(
+            "mail: send failed status=%s body=%s", resp.status_code, resp.text[:200]
+        )
         raise HTTPException(status_code=502, detail="mail send failed")
     body = resp.json()
     log.info("mail: queued queue_id=%s", body.get("data", {}).get("queue_id"))
@@ -619,9 +673,21 @@ def component_status() -> dict[str, str]:
     rf = smoke_s3("RUSTFS")
     log.info(
         "components: postgres=%s redis=%s dragonfly=%s minio=%s seaweedfs=%s rustfs=%s",
-        pg, rd, df, mn, sw, rf,
+        pg,
+        rd,
+        df,
+        mn,
+        sw,
+        rf,
     )
-    return {"postgres": pg, "redis": rd, "dragonfly": df, "minio": mn, "seaweedfs": sw, "rustfs": rf}
+    return {
+        "postgres": pg,
+        "redis": rd,
+        "dragonfly": df,
+        "minio": mn,
+        "seaweedfs": sw,
+        "rustfs": rf,
+    }
 
 
 def landing_text() -> str:
@@ -637,7 +703,7 @@ def landing_text() -> str:
         f"rustfs:    {cs['rustfs']}\n"
         f"mail:     {mail_status()}\n"
         "AI chat: /chat\n"
-        "Send a test mail: POST /mail/test {\"to\": \"you@example.com\"}\n"
+        'Send a test mail: POST /mail/test {"to": "you@example.com"}\n'
         "Sign in: /login\n"
         "Set APP_AUTH_MODE=gate to require login before any page.\n"
     )
@@ -646,6 +712,7 @@ def landing_text() -> str:
 # =============================================================================
 # FastAPI app
 # =============================================================================
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -656,7 +723,9 @@ async def lifespan(app: FastAPI):
     """
     settings = load_settings()
     if settings.using_local_db:
-        log.warning("Using SQLite, not Postgres: data is not durable (link Postgres on VibeHub)")
+        log.warning(
+            "Using SQLite, not Postgres: data is not durable (link Postgres on VibeHub)"
+        )
     engine = make_engine(settings.database_url)
     init_db(engine)
     app.state.engine = engine
@@ -731,7 +800,9 @@ async def app_dashboard(request: Request):
 async def chat(body: ChatBody):
     client = ai_cfg["client"]
     if not client:
-        raise HTTPException(status_code=503, detail="AI disabled — VK_LLM_API_KEY not set")
+        raise HTTPException(
+            status_code=503, detail="AI disabled — VK_LLM_API_KEY not set"
+        )
 
     msg = body.message.strip()
     if not msg:
@@ -752,7 +823,11 @@ async def chat(body: ChatBody):
         raise HTTPException(status_code=502, detail="AI request failed") from exc
 
     choice = resp.choices[0].message.content if resp.choices else ""
-    log.info("ai: completion model=%s tokens=%s", resp.model, resp.usage.total_tokens if resp.usage else 0)
+    log.info(
+        "ai: completion model=%s tokens=%s",
+        resp.model,
+        resp.usage.total_tokens if resp.usage else 0,
+    )
     return {
         "model": resp.model,
         "reply": choice,

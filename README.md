@@ -82,10 +82,23 @@ Tests and checks:
 
 ```bash
 pytest --cov=app              # unit + API tests with coverage
-ruff check app tests          # lint
-bandit -r app -ll             # SAST
+ruff check . && ruff format --check .  # lint and formatting (settings in ruff.toml)
+bandit -r app main.py         # SAST
 pip-audit -r requirements.txt # known vulnerabilities in dependencies
 ```
+
+## CI pipeline
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`.
+Merge a pull request only when all three jobs are green.
+
+| Job | Steps |
+|---|---|
+| Lint and unit tests | ruff (lint and format), pytest with coverage of at least 90% |
+| Security checks | bandit (SAST), pip-audit (dependencies), gitleaks (secrets in git history) |
+| Docker image | build, check the non-root user, start the container and call `/healthz`, `/readyz` and `POST /requirements`, trivy image scan (HIGH and CRITICAL) |
+
+VibeHub runs its own scans again after the merge (secret, SAST, SCA, image scan, SBOM).
 
 On VibeHub, the linked Postgres component injects `DATABASE_URL`; nothing is set by hand.
 
@@ -108,6 +121,8 @@ app/
   routers/requirements.py  /requirements API
 tests/                     pytest tests (status rules, models, API)
 docs/AI-LOG.md             AI use log
+.github/workflows/ci.yml   CI pipeline
+ruff.toml                  lint settings
 Dockerfile                 container image
 ```
 
