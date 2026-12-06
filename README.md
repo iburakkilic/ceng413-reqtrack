@@ -32,7 +32,7 @@ The application covers the 24 required features (FR-01 … FR-24) in five groups
 
 1. **Project & Epic management** – projects, epics and their relations.
 2. **Requirements** – functional requirements with acceptance criteria.
-3. **Test cases** – test cases linked to requirements, with ordered steps.
+3. **Test cases (FR-09–13)** – test cases linked to requirements, with ordered steps that can be edited and reordered; a test case can be copied. API done.
 4. **Sprints (FR-14–17)** — API done. Create: `POST /sprints`. List and detail with progress: `GET /sprints`, `GET /sprints/{sprint_id}`. Add or remove requirements: `PUT` / `DELETE /sprints/{sprint_id}/requirements/{requirement_id}`. Change state: `PATCH /sprints/{sprint_id}/state`.
 5. **Test execution & live status** – test runs, step results and live status.
 
@@ -80,13 +80,17 @@ Test cases API rules:
 - `GET /test-cases` filters: `project_id`, `requirement_id`, `status`, `q` (text in
   code, title or preconditions) and `include_archived`.
 - `GET /test-cases/{id}` shows the ordered steps, the linked requirements and the
-  derived status. Deleting a test case also deletes its steps and runs, never the
-  requirements.
+  derived status: `not_run`, `in_progress` (the latest run has no result yet for some
+  steps), `passed` or `failed`.
+- `PATCH /test-cases/{id}` changes only the fields sent (`title`, `preconditions`).
+- `DELETE /test-cases/{id}` works only for a test case that was never run; it also
+  deletes its steps, never the requirements. A test case with at least one run cannot
+  be deleted (409), so the test history is kept.
 - Steps (`action` required, `expected_result` optional) are numbered 1, 2, 3, … with no
   gaps: `POST …/steps` adds one at the end, `DELETE …/steps/{step_id}` numbers the rest
   again. Every step call returns the whole test case. Changing steps after a run
-  follows the status rules: a new step has no result yet (`in_progress`), and deleting
-  a step also deletes its results.
+  follows the status rules: a new step has no result yet (`in_progress`). A step with a
+  recorded result in any run cannot be deleted (409).
 - `PUT /test-cases/{id}/steps/order` with `{"step_ids": [...]}` reorders the steps; the
   list must hold every step of the test case exactly once (422 otherwise). Results stay
   with their step, not with the position.
@@ -161,6 +165,17 @@ On VibeHub, the linked Postgres component injects `DATABASE_URL`; nothing is set
 | `DATABASE_URL` | VibeHub (Postgres component) | Database connection |
 | `PORT` | Dockerfile (8080) | Listen port |
 | `VK_*` | VibeHub | SSO, AI and mail gateways (optional) |
+
+## Deployment
+
+VibeHub builds the image from `main`. A merge does not deploy by itself; for a release:
+
+1. Merge the pull request when CI is green and update the local `main`.
+2. Run the tests and checks above, build the Docker image locally, start it and check
+   `/healthz`, `/readyz` and the changed endpoints.
+3. Start the build in VibeHub and read the scan and build-gate logs.
+4. Deploy only if there are no open findings, then check the pod logs and the live site.
+5. Add the release to `docs/AI-LOG.md` if an AI tool was used.
 
 ## Project structure
 
