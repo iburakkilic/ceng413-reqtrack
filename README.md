@@ -33,7 +33,7 @@ The application covers the 24 required features (FR-01 … FR-24) in five groups
 1. **Project & Epic management** – projects, epics and their relations.
 2. **Requirements** – functional requirements with acceptance criteria.
 3. **Test cases** – test cases linked to requirements, with ordered steps.
-4. **Sprints** – planning requirements and work into sprints.
+4. **Sprints (FR-14–17)** — API done. Create: `POST /sprints`. List and detail with progress: `GET /sprints`, `GET /sprints/{sprint_id}`. Add or remove requirements: `PUT` / `DELETE /sprints/{sprint_id}/requirements/{requirement_id}`. Change state: `PATCH /sprints/{sprint_id}/state`.
 5. **Test execution & live status** – test runs, step results and live status.
 
 ### Status rules
