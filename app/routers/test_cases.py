@@ -1,0 +1,367 @@
+"""Test cases API (FR-09 ... FR-13).
+
+- FR-09 create a test case (and list, show, edit, delete it)
+- FR-10 link / unlink a test case to one or more requirements
+
+A test case belongs to one project and gets a code per project: TC-001, TC-002, ...
+Its status is derived from its latest run (app.tracking), never stored.
+
+Archived projects are read-only: their test cases cannot be created, edited or
+deleted (409), and they are hidden from the list unless include_archived=true.
+
+A test case can only be linked to requirements of its own project (409), and not to
+a requirement whose epic is archived (409: that requirement is read-only).
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import AfterValidator, BaseModel, Field
+from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
+
+from app.db import get_db
+from app.models import (
+    Project,
+    Requirement,
+    TestCase,
+    TestRun,
+    test_case_requirements,
+)
+from app.status import CaseStatus
+from app.tracking import current_case_status
+
+# The file name starts with "test_", so pytest would try to collect it (and its
+# TestCase... classes) as tests. This module holds no tests.
+__test__ = False
+
+CODE_PREFIX = "TC-"
+# Two requests may pick the same next code at the same moment; the unique constraint
+# (project_id, code) rejects the second one, which then retries with a fresh code.
+CREATE_ATTEMPTS = 3
+
+router = APIRouter(prefix="/test-cases", tags=["test cases"])
+
+# A database session per request (see app.db.get_db).
+Db = Annotated[Session, Depends(get_db)]
+
+
+# ---------------------------------------------------------------- request bodies
+
+
+def _not_blank(value: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ValueError("must not be blank")
+    return value
+
+
+Title = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_not_blank)]
+Preconditions = Annotated[str, Field(max_length=5000)]
+
+
+class TestCaseCreate(BaseModel):
+    project_id: int
+    title: Title
+    preconditions: Preconditions = ""
+    # FR-10: link requirements right away (the same rules as the link endpoint).
+    requirement_ids: Annotated[list[int], Field(max_length=50)] = []
+
+
+class TestCaseUpdate(BaseModel):
+    """Partial update: only the fields that are sent change."""
+
+    title: Title | None = None
+    preconditions: Preconditions | None = None
+
+
+# ---------------------------------------------------------------- responses
+
+
+class StepOut(BaseModel):
+    id: int
+    position: int
+    action: str
+    expected_result: str
+
+
+class LinkedRequirementOut(BaseModel):
+    id: int
+    code: str
+    title: str
+
+
+class TestCaseOut(BaseModel):
+    id: int
+    code: str
+    title: str
+    preconditions: str
+    project_id: int
+    status: CaseStatus
+    step_count: int
+    requirement_ids: list[int]
+
+
+class TestCaseDetailOut(TestCaseOut):
+    steps: list[StepOut]
+    requirements: list[LinkedRequirementOut]
+
+
+def to_out(test_case: TestCase) -> TestCaseOut:
+    return TestCaseOut(
+        id=test_case.id,
+        code=test_case.code,
+        title=test_case.title,
+        preconditions=test_case.preconditions,
+        project_id=test_case.project_id,
+        status=current_case_status(test_case),
+        step_count=len(test_case.steps),
+        requirement_ids=sorted(r.id for r in test_case.requirements),
+    )
+
+
+def to_detail(test_case: TestCase) -> TestCaseDetailOut:
+    return TestCaseDetailOut(
+        **to_out(test_case).model_dump(),
+        steps=[
+            StepOut(
+                id=s.id,
+                position=s.position,
+                action=s.action,
+                expected_result=s.expected_result,
+            )
+            for s in test_case.steps
+        ],
+        requirements=[
+            LinkedRequirementOut(id=r.id, code=r.code, title=r.title)
+            for r in sorted(test_case.requirements, key=lambda r: r.code)
+        ],
+    )
+
+
+# ---------------------------------------------------------------- helpers
+
+# Loads everything the output needs in a few queries instead of one per row.
+LOADING = (
+    selectinload(TestCase.project),
+    selectinload(TestCase.steps),
+    selectinload(TestCase.requirements),
+    selectinload(TestCase.runs).selectinload(TestRun.step_results),
+)
+
+
+def next_code(db: Session, project_id: int) -> str:
+    """TC-001, TC-002, ... numbered per project: highest number in use + 1.
+
+    Counting rows would hand out a code that is still in use after a delete.
+    """
+    codes = db.scalars(select(TestCase.code).where(TestCase.project_id == project_id))
+    numbers = [
+        int(code.removeprefix(CODE_PREFIX))
+        for code in codes
+        if code.removeprefix(CODE_PREFIX).isdigit()
+    ]
+    return f"{CODE_PREFIX}{max(numbers, default=0) + 1:03d}"
+
+
+def get_project_or_404(db: Session, project_id: int) -> Project:
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="project not found")
+    return project
+
+
+def ensure_writable(project: Project) -> None:
+    if project.archived:
+        raise HTTPException(status_code=409, detail="project is archived (read-only)")
+
+
+def get_linkable_requirement(
+    db: Session, project_id: int, requirement_id: int
+) -> Requirement:
+    """FR-10: a requirement that a test case of this project may be linked to."""
+    requirement = db.get(Requirement, requirement_id)
+    if requirement is None:
+        raise HTTPException(status_code=404, detail="requirement not found")
+    if requirement.project_id != project_id:
+        raise HTTPException(
+            status_code=409, detail="requirement belongs to another project"
+        )
+    if requirement.epic.archived:
+        raise HTTPException(
+            status_code=409, detail="requirement's epic is archived (read-only)"
+        )
+    return requirement
+
+
+def load_test_case(db: Session, test_case_id: int) -> TestCase:
+    test_case = db.scalar(
+        select(TestCase).where(TestCase.id == test_case_id).options(*LOADING)
+    )
+    if test_case is None:
+        raise HTTPException(status_code=404, detail="test case not found")
+    return test_case
+
+
+# ---------------------------------------------------------------- routes
+
+
+@router.get("", response_model=list[TestCaseOut])
+def list_test_cases(
+    db: Db,
+    project_id: int | None = None,
+    requirement_id: int | None = None,
+    status: CaseStatus | None = None,
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Text in code, title or preconditions"),
+    ] = None,
+    include_archived: bool = False,
+) -> list[TestCaseOut]:
+    """FR-09: every filter is optional; filters given together must all match."""
+    stmt = (
+        select(TestCase)
+        .join(TestCase.project)
+        .options(*LOADING)
+        .order_by(TestCase.project_id, TestCase.id)
+    )
+    if not include_archived:
+        stmt = stmt.where(Project.archived.is_(False))
+    if project_id is not None:
+        stmt = stmt.where(TestCase.project_id == project_id)
+    if requirement_id is not None:
+        stmt = stmt.where(
+            TestCase.id.in_(
+                select(test_case_requirements.c.test_case_id).where(
+                    test_case_requirements.c.requirement_id == requirement_id
+                )
+            )
+        )
+    if q and q.strip():
+        escaped = (
+            q.strip().replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
+        )
+        pattern = f"%{escaped}%"
+        stmt = stmt.where(
+            or_(
+                TestCase.code.ilike(pattern, escape="\\"),
+                TestCase.title.ilike(pattern, escape="\\"),
+                TestCase.preconditions.ilike(pattern, escape="\\"),
+            )
+        )
+    items = [to_out(tc) for tc in db.scalars(stmt)]
+    # Status is derived from test runs, so it is filtered after it is computed.
+    if status is not None:
+        items = [item for item in items if item.status == status]
+    return items
+
+
+@router.get("/{test_case_id}", response_model=TestCaseDetailOut)
+def get_test_case(test_case_id: int, db: Db) -> TestCaseDetailOut:
+    """The test case with its ordered steps and linked requirements."""
+    return to_detail(load_test_case(db, test_case_id))
+
+
+@router.post("", response_model=TestCaseDetailOut, status_code=201)
+def create_test_case(body: TestCaseCreate, db: Db) -> TestCaseDetailOut:
+    """FR-09."""
+    for attempt in range(1, CREATE_ATTEMPTS + 1):
+        project = get_project_or_404(db, body.project_id)
+        ensure_writable(project)
+        requirements = [
+            get_linkable_requirement(db, project.id, requirement_id)
+            for requirement_id in dict.fromkeys(body.requirement_ids)  # no duplicates
+        ]
+        test_case = TestCase(
+            project_id=project.id,
+            code=next_code(db, project.id),
+            title=body.title,
+            preconditions=body.preconditions,
+            requirements=requirements,
+        )
+        db.add(test_case)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()  # another request took this code first
+            if attempt == CREATE_ATTEMPTS:
+                raise
+            continue
+        return to_detail(load_test_case(db, test_case.id))
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
+@router.patch("/{test_case_id}", response_model=TestCaseDetailOut)
+def update_test_case(
+    test_case_id: int, body: TestCaseUpdate, db: Db
+) -> TestCaseDetailOut:
+    """FR-09: edit the title and preconditions."""
+    test_case = load_test_case(db, test_case_id)
+    ensure_writable(test_case.project)
+    if body.title is not None:
+        test_case.title = body.title
+    if body.preconditions is not None:
+        test_case.preconditions = body.preconditions
+    db.commit()
+    return to_detail(load_test_case(db, test_case_id))
+
+
+@router.delete("/{test_case_id}", status_code=204)
+def delete_test_case(test_case_id: int, db: Db) -> Response:
+    """FR-09. Also removes its steps, its runs and its links to requirements.
+
+    The linked requirements themselves stay; their status is computed again from
+    the test cases that are left.
+    """
+    test_case = load_test_case(db, test_case_id)
+    ensure_writable(test_case.project)
+    db.delete(test_case)
+    db.commit()
+    return Response(status_code=204)
+
+
+@router.put(
+    "/{test_case_id}/requirements/{requirement_id}",
+    response_model=TestCaseDetailOut,
+)
+def link_requirement(
+    test_case_id: int, requirement_id: int, db: Db
+) -> TestCaseDetailOut:
+    """FR-10: link a requirement. Linking it again changes nothing (idempotent)."""
+    test_case = load_test_case(db, test_case_id)
+    ensure_writable(test_case.project)
+    requirement = get_linkable_requirement(db, test_case.project_id, requirement_id)
+    if requirement not in test_case.requirements:
+        test_case.requirements.append(requirement)
+        db.commit()
+    return to_detail(load_test_case(db, test_case_id))
+
+
+@router.delete(
+    "/{test_case_id}/requirements/{requirement_id}",
+    response_model=TestCaseDetailOut,
+)
+def unlink_requirement(
+    test_case_id: int, requirement_id: int, db: Db
+) -> TestCaseDetailOut:
+    """FR-10: unlink a requirement. Only the link goes; both objects stay.
+
+    Unlinking a requirement that is not linked changes nothing (idempotent).
+    """
+    test_case = load_test_case(db, test_case_id)
+    ensure_writable(test_case.project)
+    requirement = next(
+        (r for r in test_case.requirements if r.id == requirement_id), None
+    )
+    if requirement is None:
+        if db.get(Requirement, requirement_id) is None:
+            raise HTTPException(status_code=404, detail="requirement not found")
+    else:
+        if requirement.epic.archived:
+            raise HTTPException(
+                status_code=409, detail="requirement's epic is archived (read-only)"
+            )
+        test_case.requirements.remove(requirement)
+        db.commit()
+    return to_detail(load_test_case(db, test_case_id))
