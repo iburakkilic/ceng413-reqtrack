@@ -49,6 +49,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import load_settings
 from app.db import check_db, init_db, make_engine
+from app.routers import board as board_router
 from app.routers import epics as epics_router
 from app.routers import projects as projects_router
 from app.routers import requirements as requirements_router
@@ -758,6 +759,7 @@ def readyz(request: Request) -> PlainTextResponse:
 
 
 app.include_router(requirements_router.router)
+app.include_router(board_router.router)
 app.include_router(runs_router.router)
 app.include_router(sprints_router.router)
 app.include_router(projects_router.router)
