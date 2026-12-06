@@ -756,6 +756,7 @@ def readyz(request: Request) -> PlainTextResponse:
 app.include_router(requirements_router.router)
 app.include_router(sprints_router.router)
 
+
 @app.get("/login")
 async def login_start():
     if not auth.enabled:
