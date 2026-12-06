@@ -608,3 +608,227 @@ def test_steps_in_archived_project_409(client):
     assert client.post(url, json={"action": "x"}).status_code == 409
     assert client.patch(f"{url}/{step['id']}", json={"action": "x"}).status_code == 409
     assert client.delete(f"{url}/{step['id']}").status_code == 409
+
+
+# ---------------------------------------------------------------- FR-12 reorder
+
+
+def three_steps(client, project_id):
+    tc = new_tc(client, project_id)
+    for action in ("One", "Two", "Three"):
+        add_step(client, tc["id"], action)
+    steps = client.get(f"/test-cases/{tc['id']}").json()["steps"]
+    return tc, [s["id"] for s in steps]
+
+
+def test_reorder_steps(client):
+    project = new_project(client)
+    tc, (one, two, three) = three_steps(client, project["id"])
+
+    r = client.put(
+        f"/test-cases/{tc['id']}/steps/order", json={"step_ids": [three, one, two]}
+    )
+    assert r.status_code == 200
+    assert [(s["position"], s["action"]) for s in r.json()["steps"]] == [
+        (1, "Three"),
+        (2, "One"),
+        (3, "Two"),
+    ]
+    # Stored, not only in the answer.
+    again = client.get(f"/test-cases/{tc['id']}").json()["steps"]
+    assert [s["id"] for s in again] == [three, one, two]
+    # A new step still goes to the end.
+    body = add_step(client, tc["id"], "Four")
+    assert [s["action"] for s in body["steps"]] == ["Three", "One", "Two", "Four"]
+
+
+@pytest.mark.parametrize(
+    "make_ids",
+    [
+        lambda a, b, c: [a, b],  # a step is missing
+        lambda a, b, c: [a, b, c, c],  # a step twice
+        lambda a, b, c: [a, a, b],  # duplicate instead of one step
+        lambda a, b, c: [a, b, 999],  # unknown step
+        lambda a, b, c: [],  # empty
+    ],
+)
+def test_reorder_needs_every_step_once_422(client, make_ids):
+    project = new_project(client)
+    tc, ids = three_steps(client, project["id"])
+    r = client.put(
+        f"/test-cases/{tc['id']}/steps/order", json={"step_ids": make_ids(*ids)}
+    )
+    assert r.status_code == 422
+    # Nothing changed.
+    steps = client.get(f"/test-cases/{tc['id']}").json()["steps"]
+    assert [s["id"] for s in steps] == ids
+
+
+def test_reorder_with_a_step_of_another_test_case_422(client):
+    project = new_project(client)
+    tc, (one, two, _three) = three_steps(client, project["id"])
+    _, other_ids = three_steps(client, project["id"])
+    r = client.put(
+        f"/test-cases/{tc['id']}/steps/order",
+        json={"step_ids": [one, two, other_ids[0]]},
+    )
+    assert r.status_code == 422
+
+
+def test_reorder_keeps_results_with_their_steps(client, session):
+    project = new_project(client)
+    tc, (one, two, three) = three_steps(client, project["id"])
+    record_run(
+        session,
+        tc["id"],
+        {
+            one: StepOutcome.PASSED,
+            two: StepOutcome.FAILED,
+            three: StepOutcome.PASSED,
+        },
+    )
+    body = client.put(
+        f"/test-cases/{tc['id']}/steps/order", json={"step_ids": [two, three, one]}
+    ).json()
+    assert body["status"] == "failed"  # results follow the step, not the position
+    run = session.query(TestRun).one()
+    session.refresh(run)
+    assert run.results_by_step()[two] == StepOutcome.FAILED
+
+
+def test_reorder_unknown_test_case_404_and_archived_409(client):
+    assert (
+        client.put("/test-cases/999/steps/order", json={"step_ids": []}).status_code
+        == 404
+    )
+    project = new_project(client)
+    tc, ids = three_steps(client, project["id"])
+    archive(client, project["id"])
+    r = client.put(f"/test-cases/{tc['id']}/steps/order", json={"step_ids": ids})
+    assert r.status_code == 409
+
+
+def test_reorder_test_case_without_steps(client):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    r = client.put(f"/test-cases/{tc['id']}/steps/order", json={"step_ids": []})
+    assert r.status_code == 200
+    assert r.json()["steps"] == []
+
+
+# ---------------------------------------------------------------- FR-13 copy
+
+
+def test_copy_with_steps_and_links(client, session):
+    project = new_project(client)
+    req = new_req(client, project["id"])
+    tc = new_tc(
+        client,
+        project["id"],
+        "Login works",
+        preconditions="A user exists",
+        requirement_ids=[req["id"]],
+    )
+    one = add_step(client, tc["id"], "Open", "Form")["steps"][0]["id"]
+    two = add_step(client, tc["id"], "Submit", "Welcome")["steps"][1]["id"]
+    client.put(f"/test-cases/{tc['id']}/steps/order", json={"step_ids": [two, one]})
+    record_run(session, tc["id"], {one: StepOutcome.FAILED, two: StepOutcome.FAILED})
+
+    r = client.post(f"/test-cases/{tc['id']}/copy")
+    assert r.status_code == 201
+    copy = r.json()
+    assert copy["id"] != tc["id"]
+    assert copy["code"] == "TC-002"
+    assert copy["title"] == "Login works (copy)"
+    assert copy["preconditions"] == "A user exists"
+    assert copy["project_id"] == project["id"]
+    assert copy["requirement_ids"] == [req["id"]]
+    assert copy["status"] == "not_run"  # runs are not copied
+    # New steps (new ids) in the same order as the original.
+    assert [
+        (s["position"], s["action"], s["expected_result"]) for s in copy["steps"]
+    ] == [
+        (1, "Submit", "Welcome"),
+        (2, "Open", "Form"),
+    ]
+    assert {s["id"] for s in copy["steps"]}.isdisjoint({one, two})
+
+    # The original is unchanged and still failed.
+    original = client.get(f"/test-cases/{tc['id']}").json()
+    assert original["status"] == "failed"
+    assert original["step_count"] == 2
+    # The requirement now lists both test cases.
+    linked = client.get(f"/requirements/{req['id']}").json()["test_cases"]
+    assert [t["code"] for t in linked] == ["TC-001", "TC-002"]
+
+
+def test_copy_steps_are_independent(client):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    add_step(client, tc["id"], "Original step")
+    copy = client.post(f"/test-cases/{tc['id']}/copy").json()
+    step_id = copy["steps"][0]["id"]
+    client.patch(
+        f"/test-cases/{copy['id']}/steps/{step_id}", json={"action": "Changed"}
+    )
+    original = client.get(f"/test-cases/{tc['id']}").json()
+    assert original["steps"][0]["action"] == "Original step"
+
+
+def test_copy_with_a_new_title(client):
+    project = new_project(client)
+    tc = new_tc(client, project["id"], "Login")
+    r = client.post(f"/test-cases/{tc['id']}/copy", json={"title": " Login on mobile "})
+    assert r.status_code == 201
+    assert r.json()["title"] == "Login on mobile"
+    bad = client.post(f"/test-cases/{tc['id']}/copy", json={"title": "  "})
+    assert bad.status_code == 422
+
+
+def test_copy_of_a_long_title_stays_within_200(client):
+    project = new_project(client)
+    tc = new_tc(client, project["id"], "x" * 200)
+    copy = client.post(f"/test-cases/{tc['id']}/copy").json()
+    assert len(copy["title"]) == 200
+    assert copy["title"].endswith(" (copy)")
+
+
+def test_copy_skips_requirements_of_archived_epics(client):
+    project = new_project(client)
+    kept = new_req(client, project["id"], "Kept", "E1")
+    archived = new_req(client, project["id"], "Archived", "E2")
+    tc = new_tc(client, project["id"], requirement_ids=[kept["id"], archived["id"]])
+    client.patch(f"/epics/{archived['epic_id']}", json={"archived": True})
+    copy = client.post(f"/test-cases/{tc['id']}/copy").json()
+    assert copy["requirement_ids"] == [kept["id"]]
+
+
+def test_copy_unknown_404_and_archived_project_409(client):
+    assert client.post("/test-cases/999/copy").status_code == 404
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    archive(client, project["id"])
+    assert client.post(f"/test-cases/{tc['id']}/copy").status_code == 409
+
+
+def test_copy_retries_when_code_is_taken(client, monkeypatch):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])  # TC-001
+    calls = []
+
+    def stale_then_fresh(db, project_id):
+        calls.append(1)
+        return "TC-001" if len(calls) == 1 else "TC-002"
+
+    monkeypatch.setattr(test_cases_router, "next_code", stale_then_fresh)
+    copy = client.post(f"/test-cases/{tc['id']}/copy").json()
+    assert copy["code"] == "TC-002"
+    assert len(calls) == 2
+
+
+def test_copy_gives_up_after_attempts(client, monkeypatch):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    monkeypatch.setattr(test_cases_router, "next_code", lambda db, pid: "TC-001")
+    with pytest.raises(IntegrityError):
+        client.post(f"/test-cases/{tc['id']}/copy")

@@ -3,6 +3,8 @@
 - FR-09 create a test case (and list, show, edit, delete it)
 - FR-10 link / unlink a test case to one or more requirements
 - FR-11 add, edit and delete ordered test steps (action + expected result)
+- FR-12 reorder test steps
+- FR-13 copy a test case, including its steps and requirement links
 
 A test case belongs to one project and gets a code per project: TC-001, TC-002, ...
 Its status is derived from its latest run (app.tracking), never stored.
@@ -16,7 +18,12 @@ a requirement whose epic is archived (409: that requirement is read-only).
 Steps are numbered 1, 2, 3, ... with no gaps: a new step goes to the end, and after a
 delete the steps are numbered again. Changing steps after a run follows the status
 rules: a new step has no result yet (the test case becomes in_progress), and deleting a
-step also deletes its results in every run.
+step also deletes its results in every run. Reordering keeps the results: they belong
+to a step, not to a position.
+
+A copy gets a new code, the same preconditions, copies of the steps and the same
+requirement links (except requirements whose epic is archived, which are read-only).
+Runs are not copied, so a copy starts as not_run.
 """
 
 from typing import Annotated
@@ -47,6 +54,7 @@ CODE_PREFIX = "TC-"
 # Two requests may pick the same next code at the same moment; the unique constraint
 # (project_id, code) rejects the second one, which then retries with a fresh code.
 CREATE_ATTEMPTS = 3
+COPY_SUFFIX = " (copy)"
 
 router = APIRouter(prefix="/test-cases", tags=["test cases"])
 
@@ -94,6 +102,18 @@ class StepUpdate(BaseModel):
 
     action: StepText | None = None
     expected_result: ExpectedResult | None = None
+
+
+class StepOrder(BaseModel):
+    """FR-12: every step id of the test case, once each, in the new order."""
+
+    step_ids: Annotated[list[int], Field(max_length=500)]
+
+
+class TestCaseCopy(BaseModel):
+    """FR-13: the copy's title; without it, "<original title> (copy)"."""
+
+    title: Title | None = None
 
 
 class TestCaseUpdate(BaseModel):
@@ -158,7 +178,8 @@ def to_detail(test_case: TestCase) -> TestCaseDetailOut:
                 action=s.action,
                 expected_result=s.expected_result,
             )
-            for s in test_case.steps
+            # Sorted here: after a reorder the loaded list may still be in the old order.
+            for s in sorted(test_case.steps, key=lambda s: (s.position, s.id))
         ],
         requirements=[
             LinkedRequirementOut(id=r.id, code=r.code, title=r.title)
@@ -454,3 +475,69 @@ def delete_step(test_case_id: int, step_id: int, db: Db) -> TestCaseDetailOut:
         remaining.position = position
     db.commit()
     return to_detail(load_test_case(db, test_case_id))
+
+
+@router.put("/{test_case_id}/steps/order", response_model=TestCaseDetailOut)
+def reorder_steps(test_case_id: int, body: StepOrder, db: Db) -> TestCaseDetailOut:
+    """FR-12: put the steps in the given order and number them 1, 2, 3, ...
+
+    step_ids must hold every step of the test case exactly once (422 otherwise), so a
+    step cannot be lost or doubled by a reorder.
+    """
+    test_case = load_test_case(db, test_case_id)
+    ensure_writable(test_case.project)
+    steps_by_id = {s.id: s for s in test_case.steps}
+    if (
+        len(body.step_ids) != len(steps_by_id)
+        or set(body.step_ids) != steps_by_id.keys()
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="step_ids must list every step of the test case exactly once",
+        )
+    for position, step_id in enumerate(body.step_ids, start=1):
+        steps_by_id[step_id].position = position
+    db.commit()
+    return to_detail(load_test_case(db, test_case_id))
+
+
+@router.post("/{test_case_id}/copy", response_model=TestCaseDetailOut, status_code=201)
+def copy_test_case(
+    test_case_id: int, db: Db, body: TestCaseCopy | None = None
+) -> TestCaseDetailOut:
+    """FR-13: copy a test case with its steps and requirement links (not its runs)."""
+    source = load_test_case(db, test_case_id)
+    ensure_writable(source.project)
+    title = (
+        body.title
+        if body and body.title
+        else source.title[: 200 - len(COPY_SUFFIX)] + COPY_SUFFIX
+    )
+    for attempt in range(1, CREATE_ATTEMPTS + 1):
+        copy = TestCase(
+            project_id=source.project_id,
+            code=next_code(db, source.project_id),
+            title=title,
+            preconditions=source.preconditions,
+            steps=[
+                TestStep(
+                    position=position,
+                    action=step.action,
+                    expected_result=step.expected_result,
+                )
+                for position, step in enumerate(
+                    sorted(source.steps, key=lambda s: (s.position, s.id)), start=1
+                )
+            ],
+            requirements=[r for r in source.requirements if not r.epic.archived],
+        )
+        db.add(copy)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()  # another request took this code first
+            if attempt == CREATE_ATTEMPTS:
+                raise
+            continue
+        return to_detail(load_test_case(db, copy.id))
+    raise AssertionError("unreachable")  # pragma: no cover
