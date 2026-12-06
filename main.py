@@ -52,6 +52,7 @@ from app.db import check_db, init_db, make_engine
 from app.routers import epics as epics_router
 from app.routers import projects as projects_router
 from app.routers import requirements as requirements_router
+from app.routers import runs as runs_router
 from app.routers import sprints as sprints_router
 from app.routers import test_cases as test_cases_router
 
@@ -757,6 +758,7 @@ def readyz(request: Request) -> PlainTextResponse:
 
 
 app.include_router(requirements_router.router)
+app.include_router(runs_router.router)
 app.include_router(sprints_router.router)
 app.include_router(projects_router.router)
 app.include_router(epics_router.router)
