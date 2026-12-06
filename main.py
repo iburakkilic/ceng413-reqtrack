@@ -53,6 +53,7 @@ from app.routers import epics as epics_router
 from app.routers import projects as projects_router
 from app.routers import requirements as requirements_router
 from app.routers import sprints as sprints_router
+from app.routers import test_cases as test_cases_router
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("vibehub-sample")
@@ -759,6 +760,7 @@ app.include_router(requirements_router.router)
 app.include_router(sprints_router.router)
 app.include_router(projects_router.router)
 app.include_router(epics_router.router)
+app.include_router(test_cases_router.router)
 
 
 @app.get("/login")

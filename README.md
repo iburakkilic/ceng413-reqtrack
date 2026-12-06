@@ -49,9 +49,9 @@ Interactive documentation: `/docs` (Swagger UI).
 
 | Block | Endpoints | Status |
 |---|---|---|
-| 1. Project & Epic (FR-01 … FR-04) | | not started |
+| 1. Project & Epic (FR-01 … FR-04) | `GET /projects`, `POST /projects`, `GET /projects/{id}`, `PATCH /projects/{id}`, `DELETE /projects/{id}`, `GET /epics`, `POST /epics`, `GET /epics/{id}`, `PATCH /epics/{id}`, `DELETE /epics/{id}` | API done |
 | 2. Requirements (FR-05 … FR-08) | `POST /requirements`, `GET /requirements`, `GET /requirements/{id}`, `PATCH /requirements/{id}`, `DELETE /requirements/{id}` | API done |
-| 3. Test cases (FR-09 … FR-13) | | not started |
+| 3. Test cases (FR-09 … FR-13) | `POST /test-cases`, `GET /test-cases`, `GET /test-cases/{id}`, `PATCH /test-cases/{id}`, `DELETE /test-cases/{id}`, `PUT` / `DELETE /test-cases/{id}/requirements/{requirement_id}` | FR-09, FR-10 API done |
 | 4. Sprints (FR-14 … FR-17) | | not started |
 | 5. Execution & live status (FR-18 … FR-24) | | status rules done (`app/status.py`) |
 
@@ -68,6 +68,22 @@ Requirements API rules:
 - `GET /requirements/{id}` also lists the linked test cases with their current status.
 - Requirements of an archived project or epic are read-only (409) and hidden from the
   list by default.
+
+Test cases API rules:
+
+- A test case needs a `project_id` and a title. Codes are `TC-001`, `TC-002`, … per
+  project (highest number in use + 1).
+- `requirement_ids` on create, or `PUT /test-cases/{id}/requirements/{requirement_id}`,
+  links requirements; `DELETE` on the same path removes only the link. Both are
+  idempotent. Only requirements of the same project can be linked (409), and not
+  those of an archived epic (409).
+- `GET /test-cases` filters: `project_id`, `requirement_id`, `status`, `q` (text in
+  code, title or preconditions) and `include_archived`.
+- `GET /test-cases/{id}` shows the ordered steps, the linked requirements and the
+  derived status. Deleting a test case also deletes its steps and runs, never the
+  requirements.
+- Test cases of an archived project are read-only (409) and hidden from the list by
+  default.
 
 ---
 
@@ -145,6 +161,7 @@ app/
   status.py                status rules (pure functions)
   tracking.py              current status of stored objects (uses status.py)
   routers/requirements.py  /requirements API
+  routers/test_cases.py    /test-cases API
 tests/                     pytest tests (status rules, models, API)
 docs/AI-LOG.md             AI use log
 docs/AI-PROMPT.md          shared prompt for AI coding tools (give it to your AI first)
