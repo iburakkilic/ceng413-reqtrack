@@ -53,7 +53,7 @@ Interactive documentation: `/docs` (Swagger UI).
 | 2. Requirements (FR-05 … FR-08) | `POST /requirements`, `GET /requirements`, `GET /requirements/{id}`, `PATCH /requirements/{id}`, `DELETE /requirements/{id}` | API done |
 | 3. Test cases (FR-09 … FR-13) | `POST /test-cases`, `GET /test-cases`, `GET /test-cases/{id}`, `PATCH /test-cases/{id}`, `DELETE /test-cases/{id}`, `PUT` / `DELETE /test-cases/{id}/requirements/{requirement_id}`, `POST /test-cases/{id}/steps`, `PATCH` / `DELETE /test-cases/{id}/steps/{step_id}` | FR-09 … FR-11 API done |
 | 4. Sprints (FR-14 … FR-17) | | not started |
-| 5. Execution & live status (FR-18 … FR-24) | | status rules done (`app/status.py`) |
+| 5. Execution & live status (FR-18 … FR-24) | `POST /runs`, `GET /runs/{run_id}`, `PUT /runs/{run_id}/results/{step_id}` | FR-18 and FR-19 API done; later features not started |
 
 Requirements API rules:
 
