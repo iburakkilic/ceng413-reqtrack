@@ -132,3 +132,101 @@ def test_epics_priority_sorting_edit_and_archive(tmp_path, monkeypatch):
             ).status_code
             == 404
         )
+
+
+def _client(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
+    return TestClient(main.app)
+
+
+def _requirement(client, epic_id):
+    res = client.post(
+        "/requirements",
+        json={"title": "R", "epic_id": epic_id, "acceptance_criteria": ["ok"]},
+    )
+    assert res.status_code == 201
+    return res.json()
+
+
+def test_delete_epic_with_requirements_409(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch) as client:
+        project_id = client.post("/projects", json={"name": "P"}).json()["id"]
+        epic_id = client.post(
+            "/epics", json={"project_id": project_id, "title": "E"}
+        ).json()["id"]
+        req = _requirement(client, epic_id)
+
+        res = client.delete(f"/epics/{epic_id}")
+        assert res.status_code == 409
+        assert res.json()["detail"] == "epic has requirements; archive it instead"
+        # Nothing was deleted.
+        assert client.get(f"/epics/{epic_id}").status_code == 200
+        assert client.get(f"/requirements/{req['id']}").status_code == 200
+
+
+def test_delete_empty_epic(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch) as client:
+        project_id = client.post("/projects", json={"name": "P"}).json()["id"]
+        epic_id = client.post(
+            "/epics", json={"project_id": project_id, "title": "E"}
+        ).json()["id"]
+        assert client.delete(f"/epics/{epic_id}").status_code == 204
+        assert client.get(f"/epics/{epic_id}").status_code == 404
+        assert client.delete(f"/epics/{epic_id}").status_code == 404
+
+
+def test_delete_project_that_is_not_empty_409(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch) as client:
+        # Project with an epic and a requirement
+        with_epic = client.post("/projects", json={"name": "A"}).json()["id"]
+        epic_id = client.post(
+            "/epics", json={"project_id": with_epic, "title": "E"}
+        ).json()["id"]
+        _requirement(client, epic_id)
+        # Project with only a test case
+        with_test = client.post("/projects", json={"name": "B"}).json()["id"]
+        tc = client.post("/test-cases", json={"project_id": with_test, "title": "T"})
+        assert tc.status_code == 201
+
+        for project_id in (with_epic, with_test):
+            res = client.delete(f"/projects/{project_id}")
+            assert res.status_code == 409
+            assert res.json()["detail"] == "project is not empty; archive it instead"
+            assert client.get(f"/projects/{project_id}").status_code == 200
+        assert len(client.get("/requirements").json()) == 1
+        assert len(client.get("/test-cases").json()) == 1
+
+
+def test_delete_empty_project(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch) as client:
+        project_id = client.post("/projects", json={"name": "Empty"}).json()["id"]
+        assert client.delete(f"/projects/{project_id}").status_code == 204
+        assert client.get(f"/projects/{project_id}").status_code == 404
+        assert client.delete(f"/projects/{project_id}").status_code == 404
+
+
+def test_epic_rules_409_and_422(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch) as client:
+        project_id = client.post("/projects", json={"name": "P"}).json()["id"]
+        epic_id = client.post(
+            "/epics", json={"project_id": project_id, "title": "E"}
+        ).json()["id"]
+
+        # Blank title or unknown priority -> 422
+        blank = client.post("/epics", json={"project_id": project_id, "title": "  "})
+        assert blank.status_code == 422
+        bad_priority = client.post(
+            "/epics",
+            json={"project_id": project_id, "title": "X", "priority": "urgent"},
+        )
+        assert bad_priority.status_code == 422
+        assert client.patch("/epics/999", json={"title": "X"}).status_code == 404
+
+        # Archived project: no new epics, no edits, no unarchiving its epics
+        client.patch(f"/epics/{epic_id}", json={"archived": True})
+        client.patch(f"/projects/{project_id}", json={"archived": True})
+        new = client.post("/epics", json={"project_id": project_id, "title": "New"})
+        assert new.status_code == 409
+        unarchive = client.patch(f"/epics/{epic_id}", json={"archived": False})
+        assert unarchive.status_code == 409
+        assert client.delete(f"/epics/{epic_id}").status_code == 409

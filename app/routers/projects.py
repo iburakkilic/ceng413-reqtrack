@@ -121,9 +121,19 @@ def update_project(project_id: int, body: ProjectUpdate, db: Db) -> ProjectOut:
 
 @router.delete("/{project_id}", status_code=204)
 def delete_project(project_id: int, db: Db) -> Response:
+    """Delete an empty project only.
+
+    A project with epics, requirements, test cases or sprints cannot be deleted
+    (409): deleting it would also delete all of them and their test history.
+    Archive it instead (FR-03).
+    """
     project = _get_project_or_404(db, project_id)
     if project.archived:
         raise HTTPException(status_code=409, detail="project is archived (read-only)")
+    if project.epics or project.requirements or project.test_cases or project.sprints:
+        raise HTTPException(
+            status_code=409, detail="project is not empty; archive it instead"
+        )
     db.delete(project)
     db.commit()
     return Response(status_code=204)

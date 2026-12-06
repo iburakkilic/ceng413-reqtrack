@@ -166,8 +166,17 @@ def update_epic(epic_id: int, body: EpicUpdate, db: Db) -> EpicOut:
 
 @router.delete("/{epic_id}", status_code=204)
 def delete_epic(epic_id: int, db: Db) -> Response:
+    """Delete an epic without requirements only.
+
+    An epic with requirements cannot be deleted (409): requirement.epic_id is
+    required, so the requirements would have to be deleted too. Archive it instead.
+    """
     epic = _get_epic_or_404(db, epic_id)
     _ensure_writable(epic)
+    if epic.requirements:
+        raise HTTPException(
+            status_code=409, detail="epic has requirements; archive it instead"
+        )
     db.delete(epic)
     db.commit()
     return Response(status_code=204)
