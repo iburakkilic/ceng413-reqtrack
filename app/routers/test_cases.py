@@ -2,6 +2,7 @@
 
 - FR-09 create a test case (and list, show, edit, delete it)
 - FR-10 link / unlink a test case to one or more requirements
+- FR-11 add, edit and delete ordered test steps (action + expected result)
 
 A test case belongs to one project and gets a code per project: TC-001, TC-002, ...
 Its status is derived from its latest run (app.tracking), never stored.
@@ -11,6 +12,11 @@ deleted (409), and they are hidden from the list unless include_archived=true.
 
 A test case can only be linked to requirements of its own project (409), and not to
 a requirement whose epic is archived (409: that requirement is read-only).
+
+Steps are numbered 1, 2, 3, ... with no gaps: a new step goes to the end, and after a
+delete the steps are numbered again. Changing steps after a run follows the status
+rules: a new step has no result yet (the test case becomes in_progress), and deleting a
+step also deletes its results in every run.
 """
 
 from typing import Annotated
@@ -27,6 +33,7 @@ from app.models import (
     Requirement,
     TestCase,
     TestRun,
+    TestStep,
     test_case_requirements,
 )
 from app.status import CaseStatus
@@ -67,6 +74,26 @@ class TestCaseCreate(BaseModel):
     preconditions: Preconditions = ""
     # FR-10: link requirements right away (the same rules as the link endpoint).
     requirement_ids: Annotated[list[int], Field(max_length=50)] = []
+
+
+StepText = Annotated[
+    str, Field(min_length=1, max_length=5000), AfterValidator(_not_blank)
+]
+ExpectedResult = Annotated[str, Field(max_length=5000)]
+
+
+class StepCreate(BaseModel):
+    """FR-11: a new step goes to the end of the list."""
+
+    action: StepText
+    expected_result: ExpectedResult = ""
+
+
+class StepUpdate(BaseModel):
+    """Partial update: only the fields that are sent change."""
+
+    action: StepText | None = None
+    expected_result: ExpectedResult | None = None
 
 
 class TestCaseUpdate(BaseModel):
@@ -193,6 +220,14 @@ def get_linkable_requirement(
             status_code=409, detail="requirement's epic is archived (read-only)"
         )
     return requirement
+
+
+def get_step_or_404(test_case: TestCase, step_id: int) -> TestStep:
+    """A step of this test case; a step of another test case counts as not found."""
+    step = next((s for s in test_case.steps if s.id == step_id), None)
+    if step is None:
+        raise HTTPException(status_code=404, detail="step not found")
+    return step
 
 
 def load_test_case(db: Session, test_case_id: int) -> TestCase:
@@ -364,4 +399,58 @@ def unlink_requirement(
             )
         test_case.requirements.remove(requirement)
         db.commit()
+    return to_detail(load_test_case(db, test_case_id))
+
+
+@router.post("/{test_case_id}/steps", response_model=TestCaseDetailOut, status_code=201)
+def add_step(test_case_id: int, body: StepCreate, db: Db) -> TestCaseDetailOut:
+    """FR-11: add a step at the end. Returns the test case with all its steps."""
+    test_case = load_test_case(db, test_case_id)
+    ensure_writable(test_case.project)
+    test_case.steps.append(
+        TestStep(
+            position=len(test_case.steps) + 1,
+            action=body.action,
+            expected_result=body.expected_result,
+        )
+    )
+    db.commit()
+    return to_detail(load_test_case(db, test_case_id))
+
+
+@router.patch("/{test_case_id}/steps/{step_id}", response_model=TestCaseDetailOut)
+def update_step(
+    test_case_id: int, step_id: int, body: StepUpdate, db: Db
+) -> TestCaseDetailOut:
+    """FR-11: edit the action and / or the expected result of a step."""
+    test_case = load_test_case(db, test_case_id)
+    ensure_writable(test_case.project)
+    step = get_step_or_404(test_case, step_id)
+    if body.action is not None:
+        step.action = body.action
+    if body.expected_result is not None:
+        step.expected_result = body.expected_result
+    db.commit()
+    return to_detail(load_test_case(db, test_case_id))
+
+
+@router.delete("/{test_case_id}/steps/{step_id}", response_model=TestCaseDetailOut)
+def delete_step(test_case_id: int, step_id: int, db: Db) -> TestCaseDetailOut:
+    """FR-11: delete a step and number the remaining steps 1, 2, 3, ... again.
+
+    The step's results are deleted here as well. Postgres would do it by itself
+    (ON DELETE CASCADE), but SQLite does not enforce foreign keys by default; a result
+    left behind would still count in the test case status. They are removed through
+    the loaded runs (delete-orphan), so the session never holds a deleted result.
+    """
+    test_case = load_test_case(db, test_case_id)
+    ensure_writable(test_case.project)
+    step = get_step_or_404(test_case, step_id)
+    for run in test_case.runs:
+        run.step_results = [r for r in run.step_results if r.test_step_id != step.id]
+    test_case.steps.remove(step)
+    db.delete(step)
+    for position, remaining in enumerate(test_case.steps, start=1):
+        remaining.position = position
+    db.commit()
     return to_detail(load_test_case(db, test_case_id))

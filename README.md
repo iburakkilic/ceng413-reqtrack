@@ -51,7 +51,7 @@ Interactive documentation: `/docs` (Swagger UI).
 |---|---|---|
 | 1. Project & Epic (FR-01 … FR-04) | `GET /projects`, `POST /projects`, `GET /projects/{id}`, `PATCH /projects/{id}`, `DELETE /projects/{id}`, `GET /epics`, `POST /epics`, `GET /epics/{id}`, `PATCH /epics/{id}`, `DELETE /epics/{id}` | API done |
 | 2. Requirements (FR-05 … FR-08) | `POST /requirements`, `GET /requirements`, `GET /requirements/{id}`, `PATCH /requirements/{id}`, `DELETE /requirements/{id}` | API done |
-| 3. Test cases (FR-09 … FR-13) | `POST /test-cases`, `GET /test-cases`, `GET /test-cases/{id}`, `PATCH /test-cases/{id}`, `DELETE /test-cases/{id}`, `PUT` / `DELETE /test-cases/{id}/requirements/{requirement_id}` | FR-09, FR-10 API done |
+| 3. Test cases (FR-09 … FR-13) | `POST /test-cases`, `GET /test-cases`, `GET /test-cases/{id}`, `PATCH /test-cases/{id}`, `DELETE /test-cases/{id}`, `PUT` / `DELETE /test-cases/{id}/requirements/{requirement_id}`, `POST /test-cases/{id}/steps`, `PATCH` / `DELETE /test-cases/{id}/steps/{step_id}` | FR-09 … FR-11 API done |
 | 4. Sprints (FR-14 … FR-17) | | not started |
 | 5. Execution & live status (FR-18 … FR-24) | | status rules done (`app/status.py`) |
 
@@ -82,6 +82,11 @@ Test cases API rules:
 - `GET /test-cases/{id}` shows the ordered steps, the linked requirements and the
   derived status. Deleting a test case also deletes its steps and runs, never the
   requirements.
+- Steps (`action` required, `expected_result` optional) are numbered 1, 2, 3, … with no
+  gaps: `POST …/steps` adds one at the end, `DELETE …/steps/{step_id}` numbers the rest
+  again. Every step call returns the whole test case. Changing steps after a run
+  follows the status rules: a new step has no result yet (`in_progress`), and deleting
+  a step also deletes its results.
 - Test cases of an archived project are read-only (409) and hidden from the list by
   default.
 
