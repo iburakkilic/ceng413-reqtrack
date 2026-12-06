@@ -85,7 +85,7 @@ jobs:
           curl -fsS http://localhost:8080/healthz
           curl -fsS http://localhost:8080/readyz
           curl -fsS -X POST http://localhost:8080/requirements \
-            -H "Content-Type: application/json" -d '{"title": "CI smoke test"}'
+            -H "Content-Type: application/json" -d '{"title": "CI smoke test", "acceptance_criteria": ["The API answers"]}'
       - name: Container logs
         if: always()
         run: docker logs reqtrack || true
