@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_pill %}
+{% block title %}Requirements{% endblock %}
+{% block main_attributes %}{% if project %} data-poll="/requirements?project_id={{ project.id }}&amp;include_archived=true"{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Requirements</h1>
+    {% if project %}
+    <p class="muted" id="summary" data-live>{{ rows | length }} requirement{{ "" if rows | length == 1 else "s" }}{% for status, count in counts.items() %} · {{ count }} {{ status.value }}{% endfor %}</p>
+    {% endif %}
+  </div>
+  {% if can_create %}
+  <a class="button primary" href="/ui/requirements/new?project_id={{ project.id }}">+ New requirement</a>
+  {% endif %}
+</div>
+
+{% if not project %}
+<div class="card empty">
+  <h2>No project yet</h2>
+  <p>Requirements belong to a project and an epic. Create a project first.</p>
+</div>
+{% else %}
+{% if project.archived %}
+<p class="notice">This project is archived, so its requirements are read-only.</p>
+{% elif not can_create %}
+<p class="notice">This project has no open epic yet. Create an epic before you add requirements.</p>
+{% endif %}
+
+<form class="card filters" method="get" action="/ui/requirements">
+  <input type="hidden" name="project_id" value="{{ project.id }}">
+  <input type="search" name="q" value="{{ filters.q }}" maxlength="200" aria-label="Search" placeholder="Search code, title or description">
+  <select name="epic_id" aria-label="Epic" data-autosubmit>
+    <option value="">All epics</option>
+    {% for epic in epics %}
+    <option value="{{ epic.id }}"{% if epic.id == filters.epic_id %} selected{% endif %}>{{ epic.title }}{% if epic.archived %} (archived){% endif %}</option>
+    {% endfor %}
+  </select>
+  <select name="priority" aria-label="Priority" data-autosubmit>
+    <option value="">All priorities</option>
+    {% for p in priorities %}
+    <option value="{{ p.value }}"{% if p == filters.priority %} selected{% endif %}>{{ p.value | capitalize }}</option>
+    {% endfor %}
+  </select>
+  <select name="status" aria-label="Status" data-autosubmit>
+    <option value="">All statuses</option>
+    {% for s in statuses %}
+    <option value="{{ s.value }}"{% if s == filters.status %} selected{% endif %}>{{ s.value | capitalize }}</option>
+    {% endfor %}
+  </select>
+  <label class="check"><input type="checkbox" name="include_archived" value="true" data-autosubmit{% if filters.include_archived %} checked{% endif %}> Show archived</label>
+  <button class="button" type="submit">Search</button>
+  {% if filtered %}<a href="/ui/requirements?project_id={{ project.id }}">Clear</a>{% endif %}
+</form>
+
+<div class="card table-card" id="requirement-rows" data-live>
+  {% if rows %}
+  <table>
+    <thead><tr><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Epic</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Tests</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="code"><a href="/ui/requirements/{{ row.requirement.id }}">{{ row.requirement.code }}</a></td>
+        <td><a class="plain" href="/ui/requirements/{{ row.requirement.id }}">{{ row.requirement.title }}</a>{% if row.read_only %} <small class="muted">archived</small>{% endif %}</td>
+        <td class="muted">{{ row.requirement.epic.title }}</td>
+        <td>{{ row.requirement.priority | capitalize }}</td>
+        <td>{{ status_pill(row.status) }}</td>
+        <td class="muted nowrap">{{ row.tests }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% elif filtered %}
+  <p class="empty">No requirement matches these filters.</p>
+  {% else %}
+  <p class="empty">No requirements yet.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
