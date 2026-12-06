@@ -155,10 +155,10 @@ def update_state(sprint_id: int, body: SprintStateUpdate, db: Db) -> SprintDetai
         )
         active_id = db.scalar(
             select(Sprint.id)
-                     .where(
-             Sprint.project_id == sprint.project_id,
-             Sprint.state == SprintState.ACTIVE,
-         )
+            .where(
+                Sprint.project_id == sprint.project_id,
+                Sprint.state == SprintState.ACTIVE,
+            )
             .limit(1)
         )
         if active_id is not None:
