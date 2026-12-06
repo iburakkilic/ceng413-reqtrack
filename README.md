@@ -49,7 +49,7 @@ Interactive documentation: `/docs` (Swagger UI).
 
 | Block | Endpoints | Status |
 |---|---|---|
-| 1. Project & Epic (FR-01 … FR-04) | | not started |
+| 1. Project & Epic (FR-01 … FR-04) | `GET /projects`, `POST /projects`, `GET /projects/{id}`, `PATCH /projects/{id}`, `DELETE /projects/{id}`, `GET /epics`, `POST /epics`, `GET /epics/{id}`, `PATCH /epics/{id}`, `DELETE /epics/{id}` | API done |
 | 2. Requirements (FR-05 … FR-08) | `POST /requirements`, `GET /requirements`, `GET /requirements/{id}`, `PATCH /requirements/{id}`, `DELETE /requirements/{id}` | API done |
 | 3. Test cases (FR-09 … FR-13) | `POST /test-cases`, `GET /test-cases`, `GET /test-cases/{id}`, `PATCH /test-cases/{id}`, `DELETE /test-cases/{id}`, `PUT` / `DELETE /test-cases/{id}/requirements/{requirement_id}` | FR-09, FR-10 API done |
 | 4. Sprints (FR-14 … FR-17) | | not started |
