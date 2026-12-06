@@ -17,9 +17,11 @@ a requirement whose epic is archived (409: that requirement is read-only).
 
 Steps are numbered 1, 2, 3, ... with no gaps: a new step goes to the end, and after a
 delete the steps are numbered again. Changing steps after a run follows the status
-rules: a new step has no result yet (the test case becomes in_progress), and deleting a
-step also deletes its results in every run. Reordering keeps the results: they belong
-to a step, not to a position.
+rules: a new step has no result yet (the test case becomes in_progress). Reordering
+keeps the results: they belong to a step, not to a position.
+
+Test history is never deleted here (FR-24 shows it): a test case with at least one run
+and a step with at least one recorded result cannot be deleted (409).
 
 A copy gets a new code, the same preconditions, copies of the steps and the same
 requirement links (except requirements whose epic is archived, which are read-only).
@@ -365,13 +367,18 @@ def update_test_case(
 
 @router.delete("/{test_case_id}", status_code=204)
 def delete_test_case(test_case_id: int, db: Db) -> Response:
-    """FR-09. Also removes its steps, its runs and its links to requirements.
+    """FR-09: delete a test case that was never run, with its steps and links.
 
-    The linked requirements themselves stay; their status is computed again from
-    the test cases that are left.
+    A test case with runs cannot be deleted (409): its test history would be lost. A
+    run counts as soon as it is started, even without results. The linked requirements
+    stay; their status is computed again from the test cases that are left.
     """
     test_case = load_test_case(db, test_case_id)
     ensure_writable(test_case.project)
+    if test_case.runs:
+        raise HTTPException(
+            status_code=409, detail="test case has runs; its history must be kept"
+        )
     db.delete(test_case)
     db.commit()
     return Response(status_code=204)
@@ -459,16 +466,16 @@ def update_step(
 def delete_step(test_case_id: int, step_id: int, db: Db) -> TestCaseDetailOut:
     """FR-11: delete a step and number the remaining steps 1, 2, 3, ... again.
 
-    The step's results are deleted here as well. Postgres would do it by itself
-    (ON DELETE CASCADE), but SQLite does not enforce foreign keys by default; a result
-    left behind would still count in the test case status. They are removed through
-    the loaded runs (delete-orphan), so the session never holds a deleted result.
+    A step with a recorded result in any run cannot be deleted (409): the history would
+    lose that result, and an old failed run could turn into a passed one.
     """
     test_case = load_test_case(db, test_case_id)
     ensure_writable(test_case.project)
     step = get_step_or_404(test_case, step_id)
-    for run in test_case.runs:
-        run.step_results = [r for r in run.step_results if r.test_step_id != step.id]
+    if any(step.id in run.results_by_step() for run in test_case.runs):
+        raise HTTPException(
+            status_code=409, detail="step has recorded results; they must be kept"
+        )
     test_case.steps.remove(step)
     db.delete(step)
     for position, remaining in enumerate(test_case.steps, start=1):

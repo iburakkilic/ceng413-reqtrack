@@ -283,23 +283,51 @@ def test_patch_and_delete_in_archived_project_409(client):
     assert client.delete(f"/test-cases/{tc['id']}").status_code == 409
 
 
-def test_delete_removes_steps_runs_and_links_but_not_requirements(client, session):
+def test_delete_removes_steps_and_links_but_not_requirements(client, session):
+    project = new_project(client)
+    req = new_req(client, project["id"])
+    tc = new_tc(client, project["id"])
+    assert link(client, tc["id"], req["id"]).status_code == 200
+    add_step(client, tc["id"])
+
+    assert client.delete(f"/test-cases/{tc['id']}").status_code == 204
+    assert client.get(f"/test-cases/{tc['id']}").status_code == 404
+    assert session.query(TestStep).count() == 0
+    # The requirement stays, without the test case.
+    detail = client.get(f"/requirements/{req['id']}").json()
+    assert detail["test_cases"] == []
+    assert detail["status"] == "waiting"
+
+
+def test_delete_with_a_recorded_run_409_and_keeps_everything(client, session):
     project = new_project(client)
     req = new_req(client, project["id"])
     tc = new_tc(client, project["id"])
     assert link(client, tc["id"], req["id"]).status_code == 200
     add_run(session, tc["id"], StepOutcome.FAILED)
-    assert client.get(f"/requirements/{req['id']}").json()["status"] == "failed"
 
-    assert client.delete(f"/test-cases/{tc['id']}").status_code == 204
-    assert client.get(f"/test-cases/{tc['id']}").status_code == 404
+    r = client.delete(f"/test-cases/{tc['id']}")
+    assert r.status_code == 409
+    assert r.json()["detail"] == "test case has runs; its history must be kept"
+    # Nothing was deleted.
     session.expire_all()
-    assert session.query(TestStep).count() == 0
-    assert session.query(TestRun).count() == 0
-    # The requirement stays, with no tests left it is waiting again.
+    assert session.query(TestStep).count() == 1
+    assert session.query(TestRun).count() == 1
+    assert session.query(StepResult).count() == 1
     detail = client.get(f"/requirements/{req['id']}").json()
-    assert detail["test_cases"] == []
-    assert detail["status"] == "waiting"
+    assert [t["id"] for t in detail["test_cases"]] == [tc["id"]]
+    assert detail["status"] == "failed"
+
+
+def test_delete_with_a_started_run_without_results_409(client):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    add_step(client, tc["id"])
+    run = client.post("/runs", json={"test_case_id": tc["id"], "executed_by": "QA"})
+    assert run.status_code == 201, run.text
+
+    assert client.delete(f"/test-cases/{tc['id']}").status_code == 409
+    assert client.get(f"/runs/{run.json()['id']}").status_code == 200
 
 
 def test_delete_unknown_404(client):
@@ -580,7 +608,7 @@ def test_new_step_after_a_passed_run_makes_it_in_progress(client, session):
     assert body["status"] == "in_progress"  # the new step has no result yet
 
 
-def test_delete_step_also_deletes_its_results(client, session):
+def test_delete_step_with_results_409_and_keeps_them(client, session):
     project = new_project(client)
     tc = new_tc(client, project["id"])
     add_step(client, tc["id"], "Works")
@@ -592,10 +620,39 @@ def test_delete_step_also_deletes_its_results(client, session):
     )
     assert client.get(f"/test-cases/{tc['id']}").json()["status"] == "failed"
 
-    body = client.delete(f"/test-cases/{tc['id']}/steps/{steps[1]['id']}").json()
-    # The failed result went with its step: the only step left passed.
-    assert body["status"] == "passed"
+    r = client.delete(f"/test-cases/{tc['id']}/steps/{steps[1]['id']}")
+    assert r.status_code == 409
+    assert r.json()["detail"] == "step has recorded results; they must be kept"
+    # The step and both results are still there, so the failed run stays failed.
+    body = client.get(f"/test-cases/{tc['id']}").json()
+    assert [s["id"] for s in body["steps"]] == [s["id"] for s in steps]
+    assert body["status"] == "failed"
     session.expire_all()
+    assert session.query(StepResult).count() == 2
+
+
+def test_delete_step_with_a_result_only_in_an_older_run_409(client, session):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    add_step(client, tc["id"], "One")
+    one, two = (s["id"] for s in add_step(client, tc["id"], "Two")["steps"])
+    record_run(session, tc["id"], {one: StepOutcome.PASSED, two: StepOutcome.FAILED})
+    record_run(session, tc["id"], {one: StepOutcome.PASSED})  # latest run: not "two"
+
+    assert client.delete(f"/test-cases/{tc['id']}/steps/{two}").status_code == 409
+
+
+def test_delete_step_without_results_after_a_run(client, session):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    tested = add_step(client, tc["id"], "Tested")["steps"][0]
+    record_run(session, tc["id"], {tested["id"]: StepOutcome.PASSED})
+    added = add_step(client, tc["id"], "Added by mistake")["steps"][1]
+
+    r = client.delete(f"/test-cases/{tc['id']}/steps/{added['id']}")
+    assert r.status_code == 200
+    assert [s["id"] for s in r.json()["steps"]] == [tested["id"]]
+    assert r.json()["status"] == "passed"
     assert session.query(StepResult).count() == 1
 
 

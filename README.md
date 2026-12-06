@@ -80,13 +80,15 @@ Test cases API rules:
 - `GET /test-cases` filters: `project_id`, `requirement_id`, `status`, `q` (text in
   code, title or preconditions) and `include_archived`.
 - `GET /test-cases/{id}` shows the ordered steps, the linked requirements and the
-  derived status. Deleting a test case also deletes its steps and runs, never the
-  requirements.
+  derived status.
+- `DELETE /test-cases/{id}` works only for a test case that was never run; it also
+  deletes its steps, never the requirements. A test case with at least one run cannot
+  be deleted (409), so the test history is kept.
 - Steps (`action` required, `expected_result` optional) are numbered 1, 2, 3, … with no
   gaps: `POST …/steps` adds one at the end, `DELETE …/steps/{step_id}` numbers the rest
   again. Every step call returns the whole test case. Changing steps after a run
-  follows the status rules: a new step has no result yet (`in_progress`), and deleting
-  a step also deletes its results.
+  follows the status rules: a new step has no result yet (`in_progress`). A step with a
+  recorded result in any run cannot be deleted (409).
 - `PUT /test-cases/{id}/steps/order` with `{"step_ids": [...]}` reorders the steps; the
   list must hold every step of the test case exactly once (422 otherwise). Results stay
   with their step, not with the position.
