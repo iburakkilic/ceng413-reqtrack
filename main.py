@@ -50,6 +50,7 @@ from sqlalchemy.orm import sessionmaker
 from app.config import load_settings
 from app.db import check_db, init_db, make_engine
 from app.routers import requirements as requirements_router
+from app.routers import sprints as sprints_router
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("vibehub-sample")
@@ -753,7 +754,7 @@ def readyz(request: Request) -> PlainTextResponse:
 
 
 app.include_router(requirements_router.router)
-
+app.include_router(sprints_router.router)
 
 @app.get("/login")
 async def login_start():
