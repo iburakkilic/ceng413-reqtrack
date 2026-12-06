@@ -445,3 +445,166 @@ def test_requirement_status_follows_linked_tests(client, session):
     assert req_status() == "failed"
     client.delete(f"/test-cases/{failed['id']}/requirements/{req['id']}")
     assert req_status() == "verified"
+
+
+# ---------------------------------------------------------------- FR-11 steps
+
+
+def add_step(client, test_case_id, action="Open the page", expected="Page opens"):
+    r = client.post(
+        f"/test-cases/{test_case_id}/steps",
+        json={"action": action, "expected_result": expected},
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def record_run(session, test_case_id, outcomes):
+    """A run with the given {step_id: outcome} results."""
+    session.add(
+        TestRun(
+            test_case_id=test_case_id,
+            step_results=[
+                StepResult(test_step_id=step_id, result=outcome.value)
+                for step_id, outcome in outcomes.items()
+            ],
+        )
+    )
+    session.commit()
+
+
+def test_add_steps_in_order(client):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    add_step(client, tc["id"], "Open login page", "Form is shown")
+    body = add_step(client, tc["id"], "  Enter valid password  ", "")
+    assert body["step_count"] == 2
+    assert [(s["position"], s["action"]) for s in body["steps"]] == [
+        (1, "Open login page"),
+        (2, "Enter valid password"),  # trimmed
+    ]
+    assert body["steps"][0]["expected_result"] == "Form is shown"
+    assert body["steps"][1]["expected_result"] == ""
+
+
+def test_add_step_expected_result_is_optional(client):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    r = client.post(f"/test-cases/{tc['id']}/steps", json={"action": "Click"})
+    assert r.status_code == 201
+    assert r.json()["steps"][0]["expected_result"] == ""
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"action": "   "},
+        {"action": "x" * 5001},
+        {"action": "ok", "expected_result": "x" * 5001},
+    ],
+)
+def test_add_step_validation_422(client, body):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    assert client.post(f"/test-cases/{tc['id']}/steps", json=body).status_code == 422
+
+
+def test_add_step_unknown_test_case_404(client):
+    r = client.post("/test-cases/999/steps", json={"action": "x"})
+    assert r.status_code == 404
+
+
+def test_update_step_changes_only_sent_fields(client):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    step = add_step(client, tc["id"], "Old action", "Old result")["steps"][0]
+    url = f"/test-cases/{tc['id']}/steps/{step['id']}"
+
+    r = client.patch(url, json={"action": " New action "})
+    assert r.status_code == 200
+    assert r.json()["steps"][0] == {
+        "id": step["id"],
+        "position": 1,
+        "action": "New action",
+        "expected_result": "Old result",
+    }
+    r = client.patch(url, json={"expected_result": ""})
+    assert r.json()["steps"][0]["expected_result"] == ""
+    assert r.json()["steps"][0]["action"] == "New action"
+    assert client.patch(url, json={"action": "  "}).status_code == 422
+
+
+def test_step_of_another_test_case_is_404(client):
+    project = new_project(client)
+    first = new_tc(client, project["id"])
+    second = new_tc(client, project["id"])
+    step = add_step(client, first["id"])["steps"][0]
+    wrong = f"/test-cases/{second['id']}/steps/{step['id']}"
+    assert client.patch(wrong, json={"action": "x"}).status_code == 404
+    assert client.delete(wrong).status_code == 404
+    assert client.delete(f"/test-cases/{first['id']}/steps/999").status_code == 404
+    assert (
+        client.patch("/test-cases/999/steps/1", json={"action": "x"}).status_code == 404
+    )
+    # The step is still there.
+    assert client.get(f"/test-cases/{first['id']}").json()["step_count"] == 1
+
+
+def test_delete_step_numbers_the_rest_again(client):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    for action in ("One", "Two", "Three"):
+        add_step(client, tc["id"], action)
+    steps = client.get(f"/test-cases/{tc['id']}").json()["steps"]
+
+    r = client.delete(f"/test-cases/{tc['id']}/steps/{steps[0]['id']}")
+    assert r.status_code == 200
+    assert [(s["position"], s["action"]) for s in r.json()["steps"]] == [
+        (1, "Two"),
+        (2, "Three"),
+    ]
+    # A new step goes after the last one, with no gap.
+    body = add_step(client, tc["id"], "Four")
+    assert [s["position"] for s in body["steps"]] == [1, 2, 3]
+
+
+def test_new_step_after_a_passed_run_makes_it_in_progress(client, session):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    step = add_step(client, tc["id"])["steps"][0]
+    record_run(session, tc["id"], {step["id"]: StepOutcome.PASSED})
+    assert client.get(f"/test-cases/{tc['id']}").json()["status"] == "passed"
+
+    body = add_step(client, tc["id"], "New check")
+    assert body["status"] == "in_progress"  # the new step has no result yet
+
+
+def test_delete_step_also_deletes_its_results(client, session):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    add_step(client, tc["id"], "Works")
+    steps = add_step(client, tc["id"], "Breaks")["steps"]
+    record_run(
+        session,
+        tc["id"],
+        {steps[0]["id"]: StepOutcome.PASSED, steps[1]["id"]: StepOutcome.FAILED},
+    )
+    assert client.get(f"/test-cases/{tc['id']}").json()["status"] == "failed"
+
+    body = client.delete(f"/test-cases/{tc['id']}/steps/{steps[1]['id']}").json()
+    # The failed result went with its step: the only step left passed.
+    assert body["status"] == "passed"
+    session.expire_all()
+    assert session.query(StepResult).count() == 1
+
+
+def test_steps_in_archived_project_409(client):
+    project = new_project(client)
+    tc = new_tc(client, project["id"])
+    step = add_step(client, tc["id"])["steps"][0]
+    archive(client, project["id"])
+    url = f"/test-cases/{tc['id']}/steps"
+    assert client.post(url, json={"action": "x"}).status_code == 409
+    assert client.patch(f"{url}/{step['id']}", json={"action": "x"}).status_code == 409
+    assert client.delete(f"{url}/{step['id']}").status_code == 409
