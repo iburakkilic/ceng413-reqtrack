@@ -1,5 +1,7 @@
 """HTTP tests for test execution (FR-18 and FR-19)."""
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -368,4 +370,107 @@ def test_run_results_drive_linked_requirement_status(client):
         assert response.status_code == 200
     assert (
         client.get(f"/requirements/{requirement['id']}").json()["status"] == "verified"
+    )
+
+
+def test_run_history_filters_and_keeps_each_runs_own_status(client):
+    project = new_project(client)
+    first_requirement = requirement_for(client, project["id"])
+    second_requirement = requirement_for(client, project["id"])
+    first_case = new_case(
+        client, project["id"], requirement_ids=[first_requirement["id"]]
+    )
+    second_case = new_case(
+        client,
+        project["id"],
+        title="Other case",
+        requirement_ids=[second_requirement["id"]],
+    )
+
+    failed_run = new_run(client, first_case["id"])
+    failed_result = client.put(
+        f"/runs/{failed_run['id']}/results/{failed_run['steps'][0]['id']}",
+        json={"result": "failed"},
+    )
+    assert failed_result.status_code == 200
+
+    passed_run = new_run(client, first_case["id"])
+    for step in passed_run["steps"]:
+        response = client.put(
+            f"/runs/{passed_run['id']}/results/{step['id']}",
+            json={"result": "passed"},
+        )
+        assert response.status_code == 200
+
+    other_run = new_run(client, second_case["id"])
+    base_time = datetime(2026, 1, 1, tzinfo=UTC)
+    with client.app.state.session_factory() as db:
+        db.get(TestRun, failed_run["id"]).started_at = base_time
+        db.get(TestRun, passed_run["id"]).started_at = base_time + timedelta(days=1)
+        db.get(TestRun, other_run["id"]).started_at = base_time
+        db.commit()
+
+    history = client.get("/runs")
+    assert history.status_code == 200
+    items = history.json()
+    assert [item["id"] for item in items] == [
+        passed_run["id"],
+        other_run["id"],
+        failed_run["id"],
+    ]
+    assert [item["status"] for item in items] == ["passed", "in_progress", "failed"]
+    old_failure = next(item for item in items if item["id"] == failed_run["id"])
+    assert old_failure["status"] == "failed"
+    assert old_failure["test_case_code"] == first_case["code"]
+    assert old_failure["test_case_title"] == first_case["title"]
+    assert old_failure["sprint_id"] is None
+    assert old_failure["executed_by"] == "QA Analyst"
+    assert old_failure["started_at"].endswith(("Z", "+00:00"))
+    assert client.get(f"/test-cases/{first_case['id']}").json()["status"] == "passed"
+
+    case_filter = client.get("/runs", params={"test_case_id": first_case["id"]})
+    assert [item["id"] for item in case_filter.json()] == [
+        passed_run["id"],
+        failed_run["id"],
+    ]
+    requirement_filter = client.get(
+        "/runs", params={"requirement_id": first_requirement["id"]}
+    )
+    assert [item["id"] for item in requirement_filter.json()] == [
+        passed_run["id"],
+        failed_run["id"],
+    ]
+    both_filters = client.get(
+        "/runs",
+        params={
+            "test_case_id": first_case["id"],
+            "requirement_id": first_requirement["id"],
+        },
+    )
+    assert [item["id"] for item in both_filters.json()] == [
+        passed_run["id"],
+        failed_run["id"],
+    ]
+    assert (
+        client.get(
+            "/runs",
+            params={
+                "test_case_id": first_case["id"],
+                "requirement_id": second_requirement["id"],
+            },
+        ).json()
+        == []
+    )
+
+
+def test_run_history_unknown_filters_and_existing_objects_without_runs(client):
+    assert client.get("/runs", params={"test_case_id": 999}).status_code == 404
+    assert client.get("/runs", params={"requirement_id": 999}).status_code == 404
+
+    project = new_project(client)
+    requirement = requirement_for(client, project["id"])
+    case = new_case(client, project["id"])
+    assert client.get("/runs", params={"test_case_id": case["id"]}).json() == []
+    assert (
+        client.get("/runs", params={"requirement_id": requirement["id"]}).json() == []
     )
