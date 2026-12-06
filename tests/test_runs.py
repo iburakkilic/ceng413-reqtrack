@@ -279,10 +279,30 @@ def test_result_rejects_unknown_run_step_and_outcome(client):
     assert (
         client.put(
             f"/runs/{run['id']}/results/{run['steps'][0]['id']}",
-            json={"result": "passed", "note": ""},
+            json={"actual_result": "OK", "note": ""},
         ).status_code
         == 422
     )
+
+
+def test_result_details_are_optional_but_outcome_is_required(client):
+    project = new_project(client)
+    case = new_case(client, project["id"])
+    run = new_run(client, case["id"])
+    step_id = run["steps"][0]["id"]
+
+    response = client.put(
+        f"/runs/{run['id']}/results/{step_id}", json={"result": "passed"}
+    )
+    assert response.status_code == 200
+    assert response.json()["steps"][0]["actual_result"] == ""
+    assert response.json()["steps"][0]["note"] == ""
+
+    response = client.put(
+        f"/runs/{run['id']}/results/{step_id}",
+        json={"actual_result": "OK", "note": "No outcome"},
+    )
+    assert response.status_code == 422
 
 
 def test_result_conflicts_for_archived_project_or_closed_sprint(client):

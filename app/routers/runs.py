@@ -36,8 +36,8 @@ class RunCreate(BaseModel):
 
 class ResultUpdate(BaseModel):
     result: StepOutcome
-    actual_result: str
-    note: str
+    actual_result: str = Field(default="", max_length=5000)
+    note: str = Field(default="", max_length=5000)
 
 
 class RunStepOut(BaseModel):
