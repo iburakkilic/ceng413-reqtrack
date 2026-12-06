@@ -49,9 +49,9 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import load_settings
 from app.db import check_db, init_db, make_engine
-from app.routers import requirements as requirements_router
 from app.routers import epics as epics_router
 from app.routers import projects as projects_router
+from app.routers import requirements as requirements_router
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("vibehub-sample")
