@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "macros.html" import local_time %}
+{% block title %}Projects &amp; epics{% endblock %}
+{% block scripts %}<script src="/static/projects.js?v={{ static_version }}" defer></script>{% endblock %}
+{% block main_attributes %} data-poll{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Projects &amp; epics</h1>
+    {% if has_any_projects %}
+    <p class="muted" id="summary" data-live>{{ project_rows | length }} project{{ "" if project_rows | length == 1 else "s" }}</p>
+    {% endif %}
+  </div>
+  <a class="button primary" href="/ui/projects/new{% if project %}?project_id={{ project.id }}{% endif %}">+ New project</a>
+</div>
+
+<p class="error" id="form-error" role="alert" hidden></p>
+
+{% if not has_any_projects %}
+<div class="card empty">
+  <h2>No projects yet</h2>
+  <p>Create a project first to organize epics, requirements, test cases and sprints.</p>
+</div>
+{% else %}
+<form class="card filters" method="get" action="/ui/projects">
+  {% if project %}<input type="hidden" name="project_id" value="{{ project.id }}">{% endif %}
+  <input type="search" name="q" value="{{ filters.q }}" maxlength="200" aria-label="Search projects" placeholder="Search name or description">
+  <label class="check"><input type="checkbox" name="include_archived" value="true" data-autosubmit{% if filters.include_archived %} checked{% endif %}> Show archived</label>
+  <button class="button" type="submit">Search</button>
+  {% if filtered %}<a href="/ui/projects{% if project or filters.include_archived %}?{% endif %}{% if project %}project_id={{ project.id }}{% endif %}{% if project and filters.include_archived %}&amp;{% endif %}{% if filters.include_archived %}include_archived=true{% endif %}">Clear</a>{% endif %}
+</form>
+
+<div class="card table-card" id="project-rows" data-live>
+  {% if project_rows %}
+  <table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Description</th><th scope="col">Epics</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
+    <tbody>
+      {% for row in project_rows %}
+      {% set p = row.project %}
+      {% set stay_url = "/ui/projects" ~ ("?project_id=" ~ project.id if project else "") ~ (("&" if project else "?") ~ "include_archived=true" if filters.include_archived else "") %}
+      {% set archive_next = "/ui/projects" if (project and p.id == project.id and not filters.include_archived) else stay_url %}
+      <tr>
+        <td><a class="plain" href="/ui/projects/{{ p.id }}"><strong>{{ p.name }}</strong></a>{% if p.archived %} <small class="muted">archived</small>{% endif %}</td>
+        <td class="muted">{{ p.description or "—" }}</td>
+        <td class="muted nowrap">{{ row.open_epics }} open</td>
+        <td class="muted nowrap">{{ local_time(row.created_at) }}</td>
+        <td class="nowrap">
+          <div class="actions">
+            {% if not p.archived %}
+            <a class="button" href="/ui/projects/{{ p.id }}/edit">Edit</a>
+            <button class="button" type="button" data-archive="/projects/{{ p.id }}" data-archived="true" data-confirm="Archive {{ p.name }}? Archived projects are hidden by default and read-only." data-next="{{ archive_next }}">Archive</button>
+            {% else %}
+            <button class="button" type="button" data-archive="/projects/{{ p.id }}" data-archived="false" data-next="/ui/projects?project_id={{ p.id }}&amp;include_archived=true">Unarchive</button>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% elif filtered %}
+  <p class="empty">No project matches these filters.</p>
+  {% else %}
+  <p class="empty">No active projects. Check "Show archived" to view archived projects.</p>
+  {% endif %}
+</div>
+
+{% if project %}
+<div class="page-head">
+  <div>
+    <h2>Epics · {{ project.name }}</h2>
+    <p class="muted small">Sorted by priority (critical to low).</p>
+  </div>
+  {% if not project.archived %}
+  <a class="button primary" href="/ui/projects/{{ project.id }}/epics/new">+ New epic</a>
+  {% endif %}
+</div>
+
+{% if project.archived %}
+<p class="notice">This project is archived, so it and its epics are read-only.</p>
+{% endif %}
+
+<div class="card table-card" id="epic-rows" data-live>
+  {% if epic_rows %}
+  <table>
+    <thead><tr><th scope="col">Priority</th><th scope="col">Title</th><th scope="col">Description</th><th scope="col">Requirements</th><th scope="col">Actions</th></tr></thead>
+    <tbody>
+      {% for row in epic_rows %}
+      {% set e = row.epic %}
+      {% set epic_next = "/ui/projects?project_id=" ~ project.id ~ ("&include_archived=true" if filters.include_archived else "") %}
+      <tr>
+        <td>{{ e.priority | capitalize }}</td>
+        <td>{% if not project.archived and not e.archived %}<a class="plain" href="/ui/projects/{{ project.id }}/epics/{{ e.id }}/edit"><strong>{{ e.title }}</strong></a>{% else %}{{ e.title }}{% endif %}{% if e.archived %} <small class="muted">archived</small>{% endif %}</td>
+        <td class="muted">{{ e.description or "—" }}</td>
+        <td class="nowrap"><a href="/ui/requirements?project_id={{ project.id }}&amp;epic_id={{ e.id }}">{{ row.requirement_count }}</a></td>
+        <td class="nowrap">
+          {% if not project.archived %}
+          <div class="actions">
+            {% if not e.archived %}
+            <a class="button" href="/ui/projects/{{ project.id }}/epics/{{ e.id }}/edit">Edit</a>
+            <button class="button" type="button" data-archive="/epics/{{ e.id }}" data-archived="true" data-confirm="Archive epic {{ e.title }}?" data-next="{{ epic_next }}">Archive</button>
+            {% else %}
+            <button class="button" type="button" data-archive="/epics/{{ e.id }}" data-archived="false" data-next="/ui/projects?project_id={{ project.id }}&amp;include_archived=true">Unarchive</button>
+            {% endif %}
+          </div>
+          {% else %}
+          <span class="muted small">Read-only</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No epics yet for this project.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

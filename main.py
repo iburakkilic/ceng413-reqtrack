@@ -20,6 +20,7 @@ from app.routers import requirements as requirements_router
 from app.routers import runs as runs_router
 from app.routers import sprints as sprints_router
 from app.routers import test_cases as test_cases_router
+from app.ui import projects as projects_ui
 from app.ui import requirements as requirements_ui
 from app.ui.common import STATIC_DIR
 
@@ -75,6 +76,7 @@ app.include_router(test_cases_router.router)
 
 # HTML pages (app/ui) and their CSS and JavaScript (app/static).
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.include_router(projects_ui.router)
 app.include_router(requirements_ui.router)
 
 
