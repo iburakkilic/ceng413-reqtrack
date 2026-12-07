@@ -110,7 +110,7 @@ Block 5: Execution and live status (router `app/routers/runs.py`)
 - FR-21 Derived requirement status (rules above).
 - FR-22 Sprint board: requirements in columns by status (waiting / failed / verified).
 - FR-23 Live updates: the board and requirement pages refresh by themselves within a few
-  seconds after a result changes (short polling of a JSON endpoint; no in-memory pub/sub,
+  seconds after a result changes (short polling, see `app.js`; no in-memory pub/sub,
   the app must stay stateless across replicas).
 - FR-24 Run history per test case and per requirement (who, when, result).
 
@@ -125,8 +125,13 @@ Order inside a block: JSON API first, with tests. HTML pages come after the API 
   with one `app.include_router(...)` line. Paths by resource, no `/api` prefix
   (`/projects`, `/epics`, `/requirements`, `/test-cases`, `/sprints`, `/runs`), the same
   style as `/requirements`.
-- HTML pages (later): Jinja2 templates in `app/templates/`, served under `/ui/...`, small
-  vanilla JS for polling. No CDNs: CSS/JS in `/static`. `/` is still the VibeHub demo page.
+- HTML pages: Jinja2 templates in `app/templates/<block>/`, page routes in
+  `app/ui/<block>.py`, served under `/ui/<block>`. **Copy the requirement pages** and read
+  `app/ui/common.py` first; it lists the steps. Every template extends `base.html`; use
+  the classes in `app/static/app.css` and the macros in `macros.html`, no new look.
+  Pages only read; saving and deleting call the JSON API with `callApi` from `app.js`.
+  Live updates: `data-poll` on `<main>` and `data-live` on the parts that change.
+  No CDNs. `/` is still the VibeHub demo page.
 - New dependency: add it to `requirements.in` and pin the exact version in
   `requirements.txt` (dev tools in `requirements-dev.txt`). The Dockerfile installs only
   from `requirements.txt`.

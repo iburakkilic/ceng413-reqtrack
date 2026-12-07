@@ -5,3 +5,4 @@ openai
 redis
 psycopg[binary]
 sqlalchemy
+jinja2

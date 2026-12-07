@@ -43,6 +43,7 @@ import psycopg
 import redis
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from openai import OpenAI
 from pydantic import BaseModel
 from sqlalchemy.orm import sessionmaker
@@ -56,6 +57,8 @@ from app.routers import requirements as requirements_router
 from app.routers import runs as runs_router
 from app.routers import sprints as sprints_router
 from app.routers import test_cases as test_cases_router
+from app.ui import requirements as requirements_ui
+from app.ui.common import STATIC_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("vibehub-sample")
@@ -765,6 +768,15 @@ app.include_router(sprints_router.router)
 app.include_router(projects_router.router)
 app.include_router(epics_router.router)
 app.include_router(test_cases_router.router)
+
+# HTML pages (app/ui) and their CSS and JavaScript (app/static).
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.include_router(requirements_ui.router)
+
+
+@app.get("/ui", include_in_schema=False)
+async def ui_start() -> RedirectResponse:
+    return RedirectResponse("/ui/requirements")
 
 
 @app.get("/login")

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Home{% endblock %} · ReqTrack</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/app.css?v={{ static_version }}">
+  <script src="/static/app.js?v={{ static_version }}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="/ui"><span class="brand-mark" aria-hidden="true">R</span>ReqTrack</a>
+    {% if projects %}
+    {# Changing the project opens the first page of the current block. #}
+    <form class="project-picker" method="get" action="/ui/{{ section }}">
+      <label for="project-picker">Project</label>
+      <select id="project-picker" name="project_id" data-autosubmit>
+        {% for p in projects %}
+        <option value="{{ p.id }}"{% if project and p.id == project.id %} selected{% endif %}>{{ p.name }}{% if p.archived %} (archived){% endif %}</option>
+        {% endfor %}
+      </select>
+      <noscript><button class="button" type="submit">Go</button></noscript>
+    </form>
+    {% endif %}
+  </header>
+  <div class="layout">
+    <nav class="sidebar" aria-label="Main">
+      {% for key, label, path in menu %}
+      {% if path %}
+      <a href="{{ path }}{% if project %}?project_id={{ project.id }}{% endif %}"{% if key == section %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% else %}
+      <span class="menu-soon">{{ label }} <small>soon</small></span>
+      {% endif %}
+      {% endfor %}
+    </nav>
+    <main id="main"{% block main_attributes %}{% endblock %}>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

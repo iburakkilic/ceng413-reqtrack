@@ -236,28 +236,26 @@ def load_requirement(db: Session, requirement_id: int) -> Requirement:
     return requirement
 
 
-# ---------------------------------------------------------------- routes
-
-
-@router.get("", response_model=list[RequirementOut])
-def list_requirements(
-    db: Db,
+def find_requirements(
+    db: Session,
+    *,
     project_id: int | None = None,
     epic_id: int | None = None,
     priority: Priority | None = None,
     status: RequirementStatus | None = None,
-    q: Annotated[
-        str | None,
-        Query(max_length=200, description="Text in code, title or description"),
-    ] = None,
+    q: str | None = None,
     include_archived: bool = False,
-) -> list[RequirementOut]:
-    """FR-07: every filter is optional; filters given together must all match."""
+) -> list[Requirement]:
+    """FR-07: the search behind both the JSON list and the HTML list."""
     stmt = (
         select(Requirement)
         .join(Requirement.epic)
         .join(Requirement.project)
-        .options(*STATUS_LOADING)
+        .options(
+            *STATUS_LOADING,
+            selectinload(Requirement.epic),
+            selectinload(Requirement.project),
+        )
         .order_by(Requirement.project_id, Requirement.id)
     )
     if not include_archived:
@@ -280,11 +278,40 @@ def list_requirements(
                 Requirement.description.ilike(pattern, escape="\\"),
             )
         )
-    items = [to_out(r) for r in db.scalars(stmt)]
+    found = list(db.scalars(stmt))
     # Status is derived from test results, so it is filtered after it is computed.
     if status is not None:
-        items = [item for item in items if item.status == status]
-    return items
+        found = [r for r in found if current_requirement_status(r) == status]
+    return found
+
+
+# ---------------------------------------------------------------- routes
+
+
+@router.get("", response_model=list[RequirementOut])
+def list_requirements(
+    db: Db,
+    project_id: int | None = None,
+    epic_id: int | None = None,
+    priority: Priority | None = None,
+    status: RequirementStatus | None = None,
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Text in code, title or description"),
+    ] = None,
+    include_archived: bool = False,
+) -> list[RequirementOut]:
+    """FR-07: every filter is optional; filters given together must all match."""
+    found = find_requirements(
+        db,
+        project_id=project_id,
+        epic_id=epic_id,
+        priority=priority,
+        status=status,
+        q=q,
+        include_archived=include_archived,
+    )
+    return [to_out(r) for r in found]
 
 
 @router.get("/{requirement_id}", response_model=RequirementDetailOut)
