@@ -44,6 +44,17 @@ def tests_label(requirement: Requirement) -> str:
     return f"{statuses.count(CaseStatus.PASSED)} / {len(statuses)} passed"
 
 
+def find_requirement(db: Session, requirement_id: str) -> Requirement | None:
+    """None for an unknown id and for an address that is not a number."""
+    number = parse_int(requirement_id)
+    if number is None:
+        return None
+    try:
+        return load_requirement(db, number)
+    except HTTPException:
+        return None
+
+
 def not_found(request: Request, db: Session) -> HTMLResponse:
     return render(
         request,
@@ -128,11 +139,10 @@ def new_page(request: Request, db: Db, project_id: str = "") -> HTMLResponse:
 
 
 @router.get("/{requirement_id}")
-def detail_page(requirement_id: int, request: Request, db: Db) -> HTMLResponse:
+def detail_page(requirement_id: str, request: Request, db: Db) -> HTMLResponse:
     """FR-08. The page keeps itself up to date (FR-23), see data-poll in the template."""
-    try:
-        requirement = load_requirement(db, requirement_id)
-    except HTTPException:
+    requirement = find_requirement(db, requirement_id)
+    if requirement is None:
         return not_found(request, db)
     tests = []
     for tc in sorted(requirement.test_cases, key=lambda tc: tc.code):
@@ -160,11 +170,10 @@ def detail_page(requirement_id: int, request: Request, db: Db) -> HTMLResponse:
 
 
 @router.get("/{requirement_id}/edit")
-def edit_page(requirement_id: int, request: Request, db: Db) -> HTMLResponse:
+def edit_page(requirement_id: str, request: Request, db: Db) -> HTMLResponse:
     """FR-06."""
-    try:
-        requirement = load_requirement(db, requirement_id)
-    except HTTPException:
+    requirement = find_requirement(db, requirement_id)
+    if requirement is None:
         return not_found(request, db)
     return render(
         request,

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "macros.html" import status_pill %}
 {% block title %}Requirements{% endblock %}
-{% block main_attributes %}{% if project %} data-poll="/requirements?project_id={{ project.id }}&amp;include_archived=true"{% endif %}{% endblock %}
+{% block main_attributes %} data-poll{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>

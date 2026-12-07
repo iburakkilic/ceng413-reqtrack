@@ -1,5 +1,7 @@
 """Tests for the shared page layout and the requirement pages (/ui)."""
 
+from html.parser import HTMLParser
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -246,7 +248,7 @@ def test_detail_shows_the_tests_and_the_status(client, epic, result, pill):
     run_test(client, req, result)
 
     html = page(client, f"/ui/requirements/{req['id']}")
-    assert f'<main id="main" data-poll="/requirements/{req["id"]}">' in html
+    assert '<main id="main" data-poll>' in html
     assert f">{pill}</span></span>" in html
     assert "Correct password works" in html
     assert "TC-001" in html
@@ -285,9 +287,69 @@ def test_detail_of_a_test_that_never_ran(client, epic):
     assert "Never" in html
 
 
+def live_part(html, element_id):
+    """The content of a data-live element: the part an open page replaces (FR-23)."""
+
+    class Finder(HTMLParser):
+        depth = 0
+        text = ""
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if self.depth or (attrs.get("id") == element_id and "data-live" in attrs):
+                self.depth += 1
+                self.text += " ".join(v for k, v in attrs.items() if k == "datetime")
+
+        def handle_endtag(self, tag):
+            self.depth -= bool(self.depth)
+
+        def handle_data(self, data):
+            self.text += data if self.depth else ""
+
+    finder = Finder()
+    finder.feed(html)
+    return finder.text
+
+
+def test_live_list_counts_the_tests_while_the_status_stays_waiting(client, epic):
+    req = new_req(client, epic)
+    post(
+        client,
+        "/test-cases",
+        project_id=req["project_id"],
+        title="Not run yet",
+        requirement_ids=[req["id"]],
+    )
+    before = live_part(page(client, "/ui/requirements"), "requirement-rows")
+    assert "0 / 1 passed" in before
+    run_test(client, req, "passed")
+
+    after = live_part(page(client, "/ui/requirements"), "requirement-rows")
+    assert "1 / 2 passed" in after
+    assert "Waiting" in after
+
+
+def test_live_detail_shows_a_new_run_with_the_same_result(client, epic):
+    req = new_req(client, epic)
+    run_test(client, req, "passed")
+    tc = client.get(f"/requirements/{req['id']}").json()["test_cases"][0]
+    step = client.get(f"/test-cases/{tc['id']}").json()["steps"][0]
+    path = f"/ui/requirements/{req['id']}"
+    before = live_part(page(client, path), "tests")
+
+    run = post(client, "/runs", test_case_id=tc["id"], executed_by="Second tester")
+    client.put(f"/runs/{run['id']}/results/{step['id']}", json={"result": "passed"})
+
+    after = live_part(page(client, path), "tests")
+    assert "QA Analyst" in before
+    assert "Second tester" in after
+    assert run["started_at"][:19] in after
+
+
 def test_unknown_requirement_is_a_404_page(client):
-    for path in ("/ui/requirements/999", "/ui/requirements/999/edit"):
-        assert "does not exist" in page(client, path, status_code=404)
+    for address in ("999", "999/edit", "abc", "abc/edit", "9" * 30):
+        html = page(client, f"/ui/requirements/{address}", status_code=404)
+        assert "does not exist" in html
 
 
 def test_user_text_is_escaped(client, epic):

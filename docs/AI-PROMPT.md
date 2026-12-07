@@ -110,7 +110,7 @@ Block 5: Execution and live status (router `app/routers/runs.py`)
 - FR-21 Derived requirement status (rules above).
 - FR-22 Sprint board: requirements in columns by status (waiting / failed / verified).
 - FR-23 Live updates: the board and requirement pages refresh by themselves within a few
-  seconds after a result changes (short polling of a JSON endpoint; no in-memory pub/sub,
+  seconds after a result changes (short polling, see `app.js`; no in-memory pub/sub,
   the app must stay stateless across replicas).
 - FR-24 Run history per test case and per requirement (who, when, result).
 

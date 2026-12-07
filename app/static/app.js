@@ -2,7 +2,7 @@
 //
 //   <select data-autosubmit>              sends its form when the choice changes
 //   <button data-delete="/api/path" ...>  asks, deletes through the JSON API, moves on
-//   <main data-poll="/api/path">          live updates (FR-23), see startPolling
+//   <main data-poll>                      live updates (FR-23), see refreshLiveParts
 "use strict";
 
 const POLL_MS = 3000;
@@ -52,42 +52,30 @@ function showLocalTimes(root) {
   }
 }
 
-// Live updates: every few seconds ask the JSON endpoint in data-poll. When its answer
-// changes, load this page again in the background and replace only the content of the
-// elements marked with data-live (each needs an id). The server keeps no state for this.
-function startPolling(url) {
-  let last = null;
-
-  async function refreshPage() {
-    const response = await fetch(window.location.href, { cache: "no-store" });
-    if (response.status === 404) window.location.reload(); // deleted by someone else
-    if (!response.ok) return false;
-    const html = await response.text();
-    const fresh = new DOMParser().parseFromString(html, "text/html");
-    for (const element of document.querySelectorAll("[data-live]")) {
-      const update = fresh.getElementById(element.id);
-      if (!update) continue;
-      showLocalTimes(update);
-      // Unchanged parts stay as they are, so selected text and focus are not lost.
-      if (update.isEqualNode(element)) continue;
-      element.replaceChildren(...update.childNodes);
-    }
-    return true;
+// Live updates: every few seconds load this page again in the background and replace the
+// elements marked with data-live (each needs an id) whose content changed. Comparing the
+// page itself means that nothing shown in a data-live element can stay out of date.
+// The server keeps no state for this.
+async function refreshLiveParts() {
+  const response = await fetch(window.location.href, { cache: "no-store" });
+  if (response.status === 404) window.location.reload(); // deleted by someone else
+  if (!response.ok) return;
+  const html = await response.text();
+  const fresh = new DOMParser().parseFromString(html, "text/html");
+  for (const element of document.querySelectorAll("[data-live]")) {
+    const update = fresh.getElementById(element.id);
+    if (!update) continue;
+    showLocalTimes(update);
+    // Unchanged parts stay as they are, so selected text and focus are not lost.
+    if (!update.isEqualNode(element)) element.replaceChildren(...update.childNodes);
   }
+}
 
-  async function poll() {
-    try {
-      if (!document.hidden) {
-        const response = await fetch(url, { cache: "no-store" });
-        const answer = `${response.status} ${await response.text()}`;
-        if ((response.ok || response.status === 404) && answer !== last) {
-          if (await refreshPage()) last = answer;
-        }
-      }
-    } catch {
-      // Offline, or the server is restarting: try again next time.
-    }
-    setTimeout(poll, POLL_MS);
+async function poll() {
+  try {
+    if (!document.hidden) await refreshLiveParts();
+  } catch {
+    // Offline, or the server is restarting: try again next time.
   }
   setTimeout(poll, POLL_MS);
 }
@@ -110,5 +98,4 @@ document.addEventListener("click", async (event) => {
 });
 
 showLocalTimes(document);
-const polled = document.querySelector("[data-poll]");
-if (polled) startPolling(polled.dataset.poll);
+if (document.querySelector("[data-poll]")) setTimeout(poll, POLL_MS);

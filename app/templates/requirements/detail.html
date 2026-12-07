@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "macros.html" import status_pill, local_time %}
 {% block title %}{{ requirement.code }} {{ requirement.title }}{% endblock %}
-{% block main_attributes %} data-poll="/requirements/{{ requirement.id }}"{% endblock %}
+{% block main_attributes %} data-poll{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
