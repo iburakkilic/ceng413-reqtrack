@@ -48,3 +48,10 @@ def test_data_survives_an_app_restart(db_url):
     with TestClient(main.app) as c:  # a fresh start, like a pod restart
         titles = [i["title"] for i in c.get("/requirements").json()]
     assert titles == ["Persisted"]
+
+
+def test_no_vibehub_demo_endpoints(client):
+    """The demo chat and mail endpoints were open to everyone; they must stay away."""
+    for path in ("/chat", "/mail/test", "/app", "/login", "/logout"):
+        assert client.get(path).status_code == 404
+        assert client.post(path, json={}).status_code == 404

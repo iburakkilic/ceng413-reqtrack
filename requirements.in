@@ -1,8 +1,5 @@
 fastapi
 uvicorn
-httpx
-openai
-redis
 psycopg[binary]
 sqlalchemy
 jinja2
