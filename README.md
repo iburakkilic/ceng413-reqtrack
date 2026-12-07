@@ -52,7 +52,7 @@ Interactive documentation: `/docs` (Swagger UI).
 | 1. Project & Epic (FR-01 … FR-04) | `GET /projects`, `POST /projects`, `GET /projects/{id}`, `PATCH /projects/{id}`, `DELETE /projects/{id}`, `GET /epics`, `POST /epics`, `GET /epics/{id}`, `PATCH /epics/{id}`, `DELETE /epics/{id}` | API done |
 | 2. Requirements (FR-05 … FR-08) | `POST /requirements`, `GET /requirements`, `GET /requirements/{id}`, `PATCH /requirements/{id}`, `DELETE /requirements/{id}` | API done |
 | 3. Test cases (FR-09 … FR-13) | `POST /test-cases`, `GET /test-cases`, `GET /test-cases/{id}`, `PATCH /test-cases/{id}`, `DELETE /test-cases/{id}`, `PUT` / `DELETE /test-cases/{id}/requirements/{requirement_id}`, `POST /test-cases/{id}/steps`, `PATCH` / `DELETE /test-cases/{id}/steps/{step_id}`, `PUT /test-cases/{id}/steps/order`, `POST /test-cases/{id}/copy` | API done |
-| 4. Sprints (FR-14 … FR-17) | | not started |
+| 4. Sprints (FR-14 … FR-17) | `POST /sprints`, `GET /sprints`, `GET /sprints/{sprint_id}`, `PUT` / `DELETE /sprints/{sprint_id}/requirements/{requirement_id}`, `PATCH /sprints/{sprint_id}/state` | API done |
 | 5. Execution & live status (FR-18 … FR-24) | `POST /runs`, `GET /runs`, `GET /runs/{run_id}`, `PUT /runs/{run_id}/results/{step_id}`, `GET /sprints/{sprint_id}/board` | FR-18 … FR-24 JSON API done; HTML pages not started |
 
 Requirements API rules:
