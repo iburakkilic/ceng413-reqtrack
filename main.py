@@ -673,51 +673,6 @@ def sso_status() -> str:
     return "enabled" if auth.enabled else "not linked"
 
 
-def component_status() -> dict[str, str]:
-    pg = ping_postgres()
-    rd = ping_redis()
-    df = ping_dragonfly()
-    mn = ping_minio()
-    sw = smoke_s3("SEAWEEDFS")
-    rf = smoke_s3("RUSTFS")
-    log.info(
-        "components: postgres=%s redis=%s dragonfly=%s minio=%s seaweedfs=%s rustfs=%s",
-        pg,
-        rd,
-        df,
-        mn,
-        sw,
-        rf,
-    )
-    return {
-        "postgres": pg,
-        "redis": rd,
-        "dragonfly": df,
-        "minio": mn,
-        "seaweedfs": sw,
-        "rustfs": rf,
-    }
-
-
-def landing_text() -> str:
-    cs = component_status()
-    return (
-        "Welcome — public landing page (no login required).\n"
-        f"sso:      {sso_status()}\n"
-        f"postgres:  {cs['postgres']}\n"
-        f"redis:     {cs['redis']}\n"
-        f"dragonfly: {cs['dragonfly']}\n"
-        f"minio:     {cs['minio']}\n"
-        f"seaweedfs: {cs['seaweedfs']}\n"
-        f"rustfs:    {cs['rustfs']}\n"
-        f"mail:     {mail_status()}\n"
-        "AI chat: /chat\n"
-        'Send a test mail: POST /mail/test {"to": "you@example.com"}\n'
-        "Sign in: /login\n"
-        "Set APP_AUTH_MODE=gate to require login before any page.\n"
-    )
-
-
 # =============================================================================
 # FastAPI app
 # =============================================================================
@@ -793,15 +748,12 @@ async def logout():
     return resp
 
 
-@app.get("/")
-async def home(request: Request):
+@app.get("/", include_in_schema=False)
+async def home(request: Request) -> RedirectResponse:
+    """The site opens on the ReqTrack pages (after login in gate mode)."""
     if auth_mode() == "gate":
-        user = await require_login(request)
-        return dashboard_payload(user)
-    user = current_user(request)
-    if user:
-        return RedirectResponse("/app", status_code=302)
-    return PlainTextResponse(landing_text())
+        await require_login(request)
+    return RedirectResponse("/ui", status_code=302)
 
 
 @app.get("/chat", response_class=HTMLResponse)
