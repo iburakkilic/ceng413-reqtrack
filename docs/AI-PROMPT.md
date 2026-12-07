@@ -37,7 +37,7 @@ change right away.
 
 | File | What it gives you |
 |---|---|
-| `main.py` | App startup (`lifespan`: engine, tables, session factory), `/healthz`, `/readyz`, router registration with `app.include_router(...)`. It also still holds VibeHub demo code (SSO, chat, mail, Redis, MinIO checks). Do not build on the demo code and do not delete it unless the team agreed on a clean-up PR. |
+| `main.py` | App startup (`lifespan`: engine, tables, session factory), `/healthz`, `/readyz`, router registration with `app.include_router(...)`. |
 | `app/config.py` | Reads `DATABASE_URL` and normalizes it to `postgresql+psycopg://`. Without it, a local SQLite file is used. |
 | `app/db.py` | `Base`, `make_engine`, `init_db` (creates all tables at startup), `check_db`, and `get_db`, the per-request session dependency. |
 | `app/models.py` | **All tables already exist:** Project, Epic, Requirement, AcceptanceCriterion, TestCase (+ link table to Requirement), TestStep, Sprint (+ link table to Requirement), TestRun, StepResult, and the enums `Priority` and `SprintState`. Use them; do not create parallel models. |

@@ -168,7 +168,6 @@ On VibeHub, the linked Postgres component injects `DATABASE_URL`; nothing is set
 |---|---|---|
 | `DATABASE_URL` | VibeHub (Postgres component) | Database connection |
 | `PORT` | Dockerfile (8080) | Listen port |
-| `VK_*` | VibeHub | SSO, AI and mail gateways (optional) |
 
 ## Deployment
 

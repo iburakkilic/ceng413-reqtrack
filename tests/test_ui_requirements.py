@@ -69,15 +69,6 @@ def test_the_site_opens_on_the_pages(client):
     assert "<h1>Requirements</h1>" in client.get("/").text
 
 
-def test_the_site_asks_for_a_login_in_gate_mode(client, monkeypatch):
-    monkeypatch.setenv("APP_AUTH_MODE", "gate")
-    monkeypatch.setattr(main.auth, "enabled", True)
-    monkeypatch.setattr(main.auth, "auth_url", "https://login.example")
-    r = client.get("/", follow_redirects=False)
-    assert r.status_code == 307
-    assert r.headers["location"].startswith("https://login.example/")
-
-
 def test_ui_start_opens_the_requirements(client):
     r = client.get("/ui", follow_redirects=False)
     assert r.status_code == 307

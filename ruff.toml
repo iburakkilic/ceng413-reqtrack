@@ -1,8 +1,3 @@
 # Ruff settings shared by local runs and CI.
 target-version = "py313"
 extend-exclude = [".vibehub"]
-
-[lint.per-file-ignores]
-# The VibeHub demo checks (ping_redis, ping_minio, ...) turn any error into a status
-# text on purpose. Remove this line when the demo code leaves main.py.
-"main.py" = ["BLE001"]
