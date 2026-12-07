@@ -55,7 +55,7 @@ Interactive documentation: `/docs` (Swagger UI).
 | 4. Sprints (FR-14 … FR-17) | `POST /sprints`, `GET /sprints`, `GET /sprints/{sprint_id}`, `PUT` / `DELETE /sprints/{sprint_id}/requirements/{requirement_id}`, `PATCH /sprints/{sprint_id}/state` | API done |
 | 5. Execution & live status (FR-18 … FR-24) | `POST /runs`, `GET /runs`, `GET /runs/{run_id}`, `PUT /runs/{run_id}/results/{step_id}`, `GET /sprints/{sprint_id}/board` | FR-18 … FR-24 JSON API done; HTML pages not started |
 
-HTML pages start at `/ui` (so far: the shared layout and the requirement pages at
+The site (`/`) opens the HTML pages at `/ui` (so far: the shared layout and the requirement pages at
 `/ui/requirements`). They read from the database and save through the JSON API above.
 Open pages update themselves every 3 seconds when a test result changes (FR-23).
 

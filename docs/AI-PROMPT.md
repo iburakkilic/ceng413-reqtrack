@@ -131,7 +131,7 @@ Order inside a block: JSON API first, with tests. HTML pages come after the API 
   the classes in `app/static/app.css` and the macros in `macros.html`, no new look.
   Pages only read; saving and deleting call the JSON API with `callApi` from `app.js`.
   Live updates: `data-poll` on `<main>` and `data-live` on the parts that change.
-  No CDNs. `/` is still the VibeHub demo page.
+  No CDNs. `/` redirects to `/ui`.
 - New dependency: add it to `requirements.in` and pin the exact version in
   `requirements.txt` (dev tools in `requirements-dev.txt`). The Dockerfile installs only
   from `requirements.txt`.
