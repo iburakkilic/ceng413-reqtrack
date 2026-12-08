@@ -82,7 +82,7 @@ tbody tr:hover { background: #fafbfc; }
 .button.danger:hover { background: var(--red-soft); }
 .button.dashed { border-style: dashed; color: var(--blue); }
 .button:disabled { opacity: .6; cursor: default; }
-input[type="text"], input[type="search"], textarea, select { min-height: 40px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; max-width: 100%; }
+input:not([type="checkbox"], [type="radio"]), textarea, select { min-height: 40px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; max-width: 100%; }
 textarea { resize: vertical; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px; font-size: 14px; }
 .filters input[type="search"] { flex: 1 1 240px; min-width: 0; }
