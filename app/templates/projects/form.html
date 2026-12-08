@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% set heading = "Edit " ~ target.name if target else "New project" %}
+{% set list_url = "/ui/projects" ~ ("?project_id=" ~ project.id if project else "") %}
+{% set back_url = "/ui/projects/" ~ target.id if target else list_url %}
+{% block title %}{{ heading }}{% endblock %}
+{% block scripts %}<script src="/static/projects.js?v={{ static_version }}" defer></script>{% endblock %}
+{% block content %}
+<div>
+  <a class="back" href="{{ back_url }}">← {{ target.name if target else "Projects & epics" }}</a>
+  <h1>{{ heading }}</h1>
+</div>
+{% if read_only %}
+<p class="notice">This project is archived, so it is read-only.</p>
+{% else %}
+<noscript><p class="notice">Saving needs JavaScript.</p></noscript>
+<form class="card form" id="project-form" data-url="/projects{% if target %}/{{ target.id }}{% endif %}" data-method="{{ 'PATCH' if target else 'POST' }}">
+  <p class="error" id="form-error" role="alert" hidden></p>
+  <label class="field">Name
+    <input type="text" name="name" value="{{ target.name if target }}" maxlength="200" required>
+  </label>
+  {# A browser drops the first line break after <textarea>, so this one is not text. #}
+  <label class="field">Description
+    <textarea name="description" rows="3">
+{{ target.description if target }}</textarea>
+  </label>
+  <div class="form-actions">
+    <a class="button" href="{{ back_url }}">Cancel</a>
+    <button class="button primary" type="submit">Save project</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
