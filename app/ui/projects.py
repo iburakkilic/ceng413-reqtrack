@@ -145,7 +145,6 @@ def list_page(
         {
             "project": p,
             "open_epics": sum(1 for e in p.epics if not e.archived),
-            "total_epics": len(p.epics),
             "created_at": as_utc(p.created_at),
         }
         for p in found

@@ -9,10 +9,11 @@
     <a class="back" href="/ui/projects?project_id={{ target.id }}">← Projects &amp; epics</a>
     <div class="title-line">
       <h1 id="title" data-live>{{ target.name }}</h1>
-      {% if target.archived %}<span class="pill" id="status" data-live>Archived</span>{% endif %}
+      <span id="status" data-live>{% if target.archived %}<span class="pill">Archived</span>{% endif %}</span>
     </div>
+    <div id="archived-notice" data-live>{% if target.archived %}<p class="notice">This project is archived, so it and its epics are read-only.</p>{% endif %}</div>
   </div>
-  <div class="actions">
+  <div class="actions" id="project-actions" data-live>
     {% if not target.archived %}
     <a class="button" href="/ui/projects/{{ target.id }}/edit">Edit</a>
     <button class="button" type="button" data-archive="/projects/{{ target.id }}" data-archived="true" data-confirm="Archive {{ target.name }}? Archived projects are hidden by default and read-only." data-next="/ui/projects/{{ target.id }}">Archive</button>
@@ -26,7 +27,6 @@
 </div>
 
 <p class="error" id="form-error" role="alert" hidden></p>
-{% if target.archived %}<p class="notice">This project is archived, so it and its epics are read-only.</p>{% endif %}
 
 <div class="columns">
   <section class="card body" id="text" data-live>
@@ -37,7 +37,7 @@
     <dl>
       <div><dt>Status</dt><dd>{{ "Archived" if target.archived else "Active" }}</dd></div>
       <div><dt>Open epics</dt><dd>{{ open_epics }}</dd></div>
-      <div><dt>Requirements</dt><dd><a href="/ui/requirements?project_id={{ target.id }}">{{ requirement_count }}</a></dd></div>
+      <div><dt>Requirements</dt><dd><a href="/ui/requirements?project_id={{ target.id }}&amp;include_archived=true">{{ requirement_count }}</a></dd></div>
       <div><dt>Created</dt><dd>{{ local_time(created_at) }}</dd></div>
     </dl>
   </aside>
@@ -48,9 +48,11 @@
     <h2>Epics</h2>
     <p class="muted small">Sorted by priority (critical to low).</p>
   </div>
-  {% if not target.archived %}
-  <a class="button primary" href="/ui/projects/{{ target.id }}/epics/new">+ New epic</a>
-  {% endif %}
+  <div id="new-epic" data-live>
+    {% if not target.archived %}
+    <a class="button primary" href="/ui/projects/{{ target.id }}/epics/new">+ New epic</a>
+    {% endif %}
+  </div>
 </div>
 
 {% if not target.archived %}
@@ -72,7 +74,7 @@
         <td>{{ e.priority | capitalize }}</td>
         <td>{% if not target.archived and not e.archived %}<a class="plain" href="/ui/projects/{{ target.id }}/epics/{{ e.id }}/edit"><strong>{{ e.title }}</strong></a>{% else %}{{ e.title }}{% endif %}{% if e.archived %} <small class="muted">archived</small>{% endif %}</td>
         <td class="muted">{{ e.description or "—" }}</td>
-        <td class="nowrap"><a href="/ui/requirements?project_id={{ target.id }}&amp;epic_id={{ e.id }}">{{ row.requirement_count }}</a></td>
+        <td class="nowrap"><a href="/ui/requirements?project_id={{ target.id }}&amp;epic_id={{ e.id }}&amp;include_archived=true">{{ row.requirement_count }}</a></td>
         <td class="nowrap">
           {% if not target.archived %}
           <div class="actions">
@@ -95,7 +97,7 @@
     </tbody>
   </table>
   {% else %}
-  <p class="empty">No epics yet for this project.</p>
+  <p class="empty">{{ "No epics yet for this project." if include_archived or target.archived else "No open epics in this project." }}</p>
   {% endif %}
 </div>
 {% endblock %}

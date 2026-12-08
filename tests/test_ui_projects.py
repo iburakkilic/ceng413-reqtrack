@@ -95,12 +95,13 @@ def test_list_when_only_archived_project_exists(client):
 
 
 def test_list_search_filter(client):
-    post(client, "/projects", name="Alpha", description="Payments")
-    post(client, "/projects", name="Beta", description="Inventory")
+    alpha = post(client, "/projects", name="Alpha", description="Payments")
+    beta = post(client, "/projects", name="Beta", description="Inventory")
 
     html = page(client, "/ui/projects", q="Payments")
-    assert "Alpha" in html
-    assert "Beta" not in html
+    # The project picker lists every project, so check the links in the table rows.
+    assert f'href="/ui/projects/{alpha["id"]}"' in html
+    assert f'href="/ui/projects/{beta["id"]}"' not in html
     assert ">Clear</a>" in html
 
     empty = page(client, "/ui/projects", q="nothing-matches")
@@ -297,3 +298,46 @@ def test_user_text_is_escaped(client):
         html = page(client, path, q="<script>alert")
         assert "<script>alert" not in html
         assert "&lt;script&gt;alert" in html
+
+
+def test_requirement_count_links_include_archived_epics(client):
+    project = post(client, "/projects", name="Alpha")
+    epic = post(client, "/epics", project_id=project["id"], title="Old epic")
+    post(
+        client,
+        "/requirements",
+        epic_id=epic["id"],
+        title="Old requirement",
+        acceptance_criteria=["Works"],
+    )
+    client.patch(f"/epics/{epic['id']}", json={"archived": True})
+
+    base = f"/ui/requirements?project_id={project['id']}"
+    epic_link = f"{base}&epic_id={epic['id']}&include_archived=true"
+    all_link = f"{base}&include_archived=true"
+    detail = page(client, f"/ui/projects/{project['id']}", include_archived="true")
+    listing = page(client, "/ui/projects", include_archived="true")
+    assert f'href="{all_link}"'.replace("&", "&amp;") in detail
+    for html in (detail, listing):
+        assert f'href="{epic_link}"'.replace("&", "&amp;") in html
+    for link in (epic_link, all_link):
+        assert "Old requirement" in client.get(link).text
+
+
+def test_detail_live_elements_exist_for_active_and_archived_project(client):
+    project = post(client, "/projects", name="Alpha")
+    path = f"/ui/projects/{project['id']}"
+    live_ids = ("status", "project-actions", "archived-notice", "new-epic")
+    for archived in (False, True):
+        client.patch(f"/projects/{project['id']}", json={"archived": archived})
+        html = page(client, path)
+        for live_id in live_ids:
+            assert f'id="{live_id}" data-live' in html
+
+
+def test_only_archived_epics_shows_no_open_epics(client):
+    project = post(client, "/projects", name="Alpha")
+    epic = post(client, "/epics", project_id=project["id"], title="Old epic")
+    client.patch(f"/epics/{epic['id']}", json={"archived": True})
+    for path in ("/ui/projects", f"/ui/projects/{project['id']}"):
+        assert "No open epics in this project." in page(client, path)

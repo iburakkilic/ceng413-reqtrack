@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Sprints{% endblock %}
+{% block scripts %}<script src="/static/sprints.js?v={{ static_version }}" defer></script>{% endblock %}
+{% block main_attributes %} data-poll{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Sprints</h1>
+  {% if project and not project.archived %}<a class="button primary" href="#new-sprint">+ New sprint</a>{% endif %}
+</div>
+{% if not project %}
+<div class="card empty"><h2>No project yet</h2><p>Create a project before starting a sprint.</p></div>
+{% else %}
+{% if project.archived %}<p class="notice">This project is archived. Its sprints are read-only.</p>{% endif %}
+<div class="card table-card" id="sprint-list" data-live>
+  {% if rows %}
+  <table>
+    <thead><tr><th scope="col">Sprint</th><th scope="col">State</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Progress</th></tr></thead>
+    <tbody>
+      {% for sprint in rows %}
+      <tr>
+        <td><a href="/ui/sprints/{{ sprint.id }}">{{ sprint.name }}</a></td>
+        <td>{{ sprint.state.value | capitalize }}</td>
+        <td>{{ sprint.start_date or "—" }}</td>
+        <td>{{ sprint.end_date or "—" }}</td>
+        <td>{% for status, count in sprint.progress.items() %}{{ count }} {{ status.value }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No sprints yet.</p>
+  {% endif %}
+</div>
+{% if not project.archived %}
+<form class="card form" id="new-sprint" data-sprint-create>
+  <h2>New sprint</h2>
+  <p id="form-error" class="error" role="alert" hidden></p>
+  <input type="hidden" name="project_id" value="{{ project.id }}">
+  <label class="field">Name
+    <input name="name" maxlength="200" required>
+  </label>
+  <label class="field">Goal
+    <textarea name="goal" rows="3" required></textarea>
+  </label>
+  <div class="field-row">
+    <label class="field">Start date <input type="date" name="start_date" required></label>
+    <label class="field">End date <input type="date" name="end_date" required></label>
+  </div>
+  <div class="form-actions"><button class="button primary" type="submit">Create sprint</button></div>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

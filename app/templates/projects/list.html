@@ -92,7 +92,7 @@
         <td>{{ e.priority | capitalize }}</td>
         <td>{% if not project.archived and not e.archived %}<a class="plain" href="/ui/projects/{{ project.id }}/epics/{{ e.id }}/edit"><strong>{{ e.title }}</strong></a>{% else %}{{ e.title }}{% endif %}{% if e.archived %} <small class="muted">archived</small>{% endif %}</td>
         <td class="muted">{{ e.description or "—" }}</td>
-        <td class="nowrap"><a href="/ui/requirements?project_id={{ project.id }}&amp;epic_id={{ e.id }}">{{ row.requirement_count }}</a></td>
+        <td class="nowrap"><a href="/ui/requirements?project_id={{ project.id }}&amp;epic_id={{ e.id }}&amp;include_archived=true">{{ row.requirement_count }}</a></td>
         <td class="nowrap">
           {% if not project.archived %}
           <div class="actions">
@@ -112,7 +112,7 @@
     </tbody>
   </table>
   {% else %}
-  <p class="empty">No epics yet for this project.</p>
+  <p class="empty">{{ "No epics yet for this project." if filters.include_archived or project.archived else "No open epics in this project." }}</p>
   {% endif %}
 </div>
 {% endif %}
