@@ -175,7 +175,6 @@ def detail_page(requirement_id: str, request: Request, db: Db) -> HTMLResponse:
         tests=tests,
         run_history=run_history,
         read_only=is_read_only(requirement),
-        **({"projects": []} if is_read_only(requirement) else {}),
         updated_at=as_utc(requirement.updated_at),
     )
 

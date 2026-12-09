@@ -166,7 +166,6 @@ def detail_page(test_case_id: str, request: Request, db: Db) -> HTMLResponse:
             r for r in project_requirements(db, test_case.project) if r not in linked
         ],
         read_only=read_only,
-        **({"projects": []} if read_only else {}),
     )
 
 

@@ -148,9 +148,12 @@ def test_board_empty_states_and_archived_board_has_no_controls(client):
         client, f"/ui/board?project_id={project['id']}&sprint_id={sprint['id']}"
     ).text
     assert "Archived" in archived
-    assert "<button" not in archived
-    assert "project-picker" not in archived
-    assert 'src="/static/app.js' in archived
+    assert 'id="start-run-form"' not in archived
+    assert 'data-result="passed"' not in archived
+    assert 'data-result="failed"' not in archived
+    assert 'name="actual_result"' not in archived
+    assert 'name="note"' not in archived
+    assert "/static/run-pages.js" not in archived
 
     no_sprint_project = new_project(client, "No sprint project")
     no_sprint = page(client, f"/ui/board?project_id={no_sprint_project['id']}")
@@ -263,11 +266,13 @@ def test_archived_run_pages_have_no_mutation_controls_or_page_scripts(client):
     case_html = page(client, f"/ui/test-cases/{case['id']}").text
     run_html = page(client, f"/ui/runs/{run['id']}").text
     for html in (case_html, run_html):
-        assert "<button" not in html
-        assert "project-picker" not in html
-        assert 'src="/static/app.js' in html
         assert "/static/run-pages.js" not in html
     assert 'id="start-run-form"' not in case_html
+    for html in (case_html, run_html):
+        assert 'data-result="passed"' not in html
+        assert 'data-result="failed"' not in html
+        assert 'name="actual_result"' not in html
+        assert 'name="note"' not in html
     assert "read-only" in run_html
 
 
