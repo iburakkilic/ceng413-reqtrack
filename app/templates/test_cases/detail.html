@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "macros.html" import status_pill, local_time %}
 {% block title %}{{ test_case.code }} {{ test_case.title }}{% endblock %}
-{% block scripts %}{% if not read_only %}<script src="/static/test-case-detail.js?v={{ static_version }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if not read_only %}<script src="/static/test-case-detail.js?v={{ static_version }}" defer></script><script src="/static/run-pages.js?v={{ static_version }}" defer></script>{% endif %}{% endblock %}
 {% block main_attributes %} data-poll{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -39,6 +39,28 @@
     </dl>
   </aside>
 </div>
+
+{% if not read_only and test_case.steps %}
+<section class="card body start-run-card">
+  <h2>Start run</h2>
+  <form id="start-run-form" data-test-case-id="{{ test_case.id }}">
+    <div class="field-row">
+      <label class="field" for="run-executed-by">Your name
+        <input id="run-executed-by" name="executed_by" maxlength="200" required autocomplete="name">
+      </label>
+      <label class="field" for="run-sprint">Sprint (optional)
+        <select id="run-sprint" name="sprint_id">
+          <option value="">No sprint</option>
+          {% for sprint in run_sprints %}
+          <option value="{{ sprint.id }}">{{ sprint.name }} · {{ sprint.state | capitalize }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <div class="form-actions"><button class="button primary" type="submit">Start run</button></div>
+  </form>
+</section>
+{% endif %}
 
 {# The step form is outside the live part, so an update never removes text being typed. #}
 <section class="card table-card">
@@ -87,6 +109,28 @@
       <button class="button" type="button" id="step-cancel" hidden>Cancel</button>
     </div>
   </form>
+  {% endif %}
+</section>
+
+<section class="card table-card run-history" id="run-history" data-live>
+  <h2>Run history</h2>
+  {% if run_history %}
+  <table>
+    <thead><tr><th scope="col">Started</th><th scope="col">Who</th><th scope="col">Sprint</th><th scope="col">Status</th><th scope="col">Run</th></tr></thead>
+    <tbody>
+      {% for row in run_history %}
+      <tr>
+        <td>{{ local_time(row.started_at) }}</td>
+        <td>{{ row.run.executed_by }}</td>
+        <td>{{ row.sprint.name if row.sprint else "—" }}</td>
+        <td>{{ status_pill(row.status) }}</td>
+        <td><a href="/ui/runs/{{ row.run.id }}">Run #{{ row.run.id }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No runs yet</p>
   {% endif %}
 </section>
 

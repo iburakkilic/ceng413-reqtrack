@@ -11,12 +11,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Epic, Project, Requirement, TestCase
+from app.models import Epic, Project, Requirement, Sprint, SprintState, TestCase
 from app.routers.requirements import as_utc
 from app.routers.test_cases import find_test_cases, load_test_case
 from app.status import CaseStatus
 from app.tracking import current_case_status, latest_run
 from app.ui.common import parse_choice, parse_int, pick_project, render
+from app.ui.runs import build_history_rows
 
 # The file name starts with "test_", but this module holds no tests (see the router).
 __test__ = False
@@ -133,6 +134,19 @@ def detail_page(test_case_id: str, request: Request, db: Db) -> HTMLResponse:
         return not_found(request, db)
     run = latest_run(test_case)
     linked = sorted(test_case.requirements, key=lambda r: r.code)
+    read_only = test_case.project.archived
+    run_sprints = []
+    if not read_only and test_case.steps:
+        run_sprints = list(
+            db.scalars(
+                select(Sprint)
+                .where(
+                    Sprint.project_id == test_case.project_id,
+                    Sprint.state != SprintState.CLOSED,
+                )
+                .order_by(Sprint.id.desc())
+            )
+        )
     return render(
         request,
         db,
@@ -143,11 +157,15 @@ def detail_page(test_case_id: str, request: Request, db: Db) -> HTMLResponse:
         status=current_case_status(test_case),
         run=run,
         run_at=as_utc(run.started_at) if run else None,
+        run_history=build_history_rows(
+            db, [(test_case, item) for item in test_case.runs]
+        ),
+        run_sprints=run_sprints,
         linked=linked,
         linkable=[
             r for r in project_requirements(db, test_case.project) if r not in linked
         ],
-        read_only=test_case.project.archived,
+        read_only=read_only,
     )
 
 
