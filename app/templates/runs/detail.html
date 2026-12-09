@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_pill, local_time %}
+{% block title %}Run #{{ run.id }}{% endblock %}
+{% block scripts %}{% if not read_only %}<script src="/static/run-pages.js?v={{ static_version }}" defer></script>{% endif %}{% endblock %}
+{% block main_attributes %} data-poll{% endblock %}
+{% block content %}
+<p><a class="back" href="/ui/test-cases/{{ run.test_case.id }}">← {{ run.test_case.code }}</a></p>
+<div class="page-head">
+  <div>
+    <div class="title-line"><h1>Run #{{ run.id }}</h1><span id="run-status" data-live aria-live="polite">{{ status_pill(run_view.status) }}</span></div>
+    <p class="muted">{{ run.test_case.code }} · {{ run.test_case.title }}</p>
+  </div>
+</div>
+<p id="form-error" class="error" role="alert" hidden></p>
+{% if read_only %}
+<p class="notice">{% if project.archived %}This project is archived, so this run is read-only.{% else %}This run belongs to a closed sprint and is read-only.{% endif %}</p>
+{% endif %}
+
+<section class="card body run-facts" id="run-facts" data-live>
+  <dl>
+    <div><dt>Executed by</dt><dd>{{ run.executed_by }}</dd></div>
+    <div><dt>Started</dt><dd>{{ local_time(run_view.started_at) }}</dd></div>
+    <div><dt>Sprint</dt><dd>{{ sprint.name if sprint else "—" }}</dd></div>
+    <div><dt>Finished</dt><dd>{{ local_time(run_view.finished_at) if run_view.finished_at else "In progress" }}</dd></div>
+  </dl>
+</section>
+
+<section class="run-steps" aria-label="Run steps">
+  {% for step in run_view.steps %}
+  <article class="card body run-step">
+    <div id="run-step-{{ step.id }}" data-live>
+      <div class="run-step-head">
+        <h2>Step {{ step.position }}</h2>
+        {% if step.result %}{{ status_pill(step.result) }}{% else %}<span class="muted small">No result saved</span>{% endif %}
+      </div>
+      <h3>Action</h3><p class="pre">{{ step.action }}</p>
+      <h3>Expected result</h3><p class="pre">{{ step.expected_result or "—" }}</p>
+      <h3>Actual result</h3><p class="pre">{{ step.actual_result or "—" }}</p>
+      <h3>Note</h3><p class="pre">{{ step.note or "—" }}</p>
+    </div>
+    {% if not read_only %}
+    <form class="run-result-form" data-run-id="{{ run.id }}" data-step-id="{{ step.id }}">
+      <label class="field">Actual result
+        <textarea name="actual_result" rows="2" maxlength="5000">{{ step.actual_result or "" }}</textarea>
+      </label>
+      <label class="field">Note
+        <textarea name="note" rows="2" maxlength="5000">{{ step.note or "" }}</textarea>
+      </label>
+      <div class="form-actions">
+        <button class="button primary" type="button" data-result="passed">Passed</button>
+        <button class="button danger" type="button" data-result="failed">Failed</button>
+      </div>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -6,14 +6,18 @@
   <title>{% block title %}Home{% endblock %} · ReqTrack</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/app.css?v={{ static_version }}">
+  {% if not (project and project.archived) %}
   <script src="/static/app.js?v={{ static_version }}" defer></script>
   {% block scripts %}{% endblock %}
+  {% endif %}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="/ui"><span class="brand-mark" aria-hidden="true">R</span>ReqTrack</a>
-    {% if projects %}
+    {% if project and project.archived %}
+    <div class="project-picker"><span>Project</span><strong>{{ project.name }} (archived)</strong></div>
+    {% elif projects %}
     {# Changing the project opens the first page of the current block. #}
     <form class="project-picker" method="get" action="/ui/{{ section }}">
       <label for="project-picker">Project</label>

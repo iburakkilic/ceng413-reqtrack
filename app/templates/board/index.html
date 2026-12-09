@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_pill %}
+{% block title %}Sprint board{% endblock %}
+{% block main_attributes %} data-poll{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Sprint board</h1>
+    {% if project %}<p class="muted">{{ project.name }}{% if project.archived %} · Archived{% endif %}</p>{% endif %}
+  </div>
+</div>
+
+{% if not project %}
+<div class="card empty"><p>No project yet. Create a project and sprint to view the board.</p></div>
+{% elif not sprints %}
+<div class="card empty"><p>No sprint is available for this project.</p></div>
+{% else %}
+{% if read_only %}
+<nav class="sprint-picker-links" aria-label="Choose a sprint">
+  <span class="muted">Sprints:</span>
+  {% for sprint in sprints %}
+  <a href="/ui/board?project_id={{ project.id }}&amp;sprint_id={{ sprint.id }}"{% if selected_sprint and sprint.id == selected_sprint.id %} aria-current="page"{% endif %}>{{ sprint.name }}</a>
+  {% endfor %}
+</nav>
+{% else %}
+<form class="filters sprint-picker" method="get" action="/ui/board">
+  <input type="hidden" name="project_id" value="{{ project.id }}">
+  <label for="board-sprint">Sprint</label>
+  <select id="board-sprint" name="sprint_id" data-autosubmit>
+    {% for sprint in sprints %}
+    <option value="{{ sprint.id }}"{% if selected_sprint and sprint.id == selected_sprint.id %} selected{% endif %}>{{ sprint.name }} · {{ sprint.state | capitalize }}</option>
+    {% endfor %}
+  </select>
+  <noscript><button class="button" type="submit">View sprint</button></noscript>
+</form>
+{% endif %}
+
+{% if board %}
+<h2 class="board-sprint-title">{{ selected_sprint.name }}</h2>
+{% if not (board.columns.waiting or board.columns.failed or board.columns.verified) %}
+<p class="empty">No requirements in this sprint.</p>
+{% endif %}
+<div class="board-columns">
+  {% set columns = [("waiting", "Waiting", board.columns.waiting), ("failed", "Failed", board.columns.failed), ("verified", "Verified", board.columns.verified)] %}
+  {% for key, label, requirements in columns %}
+  <section class="card board-column" id="board-{{ key }}" data-live>
+    <header class="board-column-head"><h2>{{ label }}</h2><span class="count">{{ requirements | length }}</span></header>
+    {% if requirements %}
+    <div class="board-cards">
+      {% for requirement in requirements %}
+      <article class="board-item">
+        <a class="code" href="/ui/requirements/{{ requirement.id }}">{{ requirement.code }}</a>
+        <h3>{{ requirement.title }}</h3>
+        <p class="muted small">{{ requirement.priority.value | capitalize }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">No {{ label | lower }} requirements.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

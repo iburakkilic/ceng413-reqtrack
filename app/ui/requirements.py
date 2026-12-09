@@ -13,6 +13,7 @@ from app.routers.requirements import as_utc, find_requirements, load_requirement
 from app.status import CaseStatus, RequirementStatus, count_by_status
 from app.tracking import current_case_status, current_requirement_status, latest_run
 from app.ui.common import parse_choice, parse_int, pick_project, render
+from app.ui.runs import build_history_rows
 
 SECTION = "requirements"
 
@@ -155,6 +156,14 @@ def detail_page(requirement_id: str, request: Request, db: Db) -> HTMLResponse:
                 "run_at": as_utc(run.started_at) if run else None,
             }
         )
+    run_history = build_history_rows(
+        db,
+        [
+            (test_case, run)
+            for test_case in requirement.test_cases
+            for run in test_case.runs
+        ],
+    )
     return render(
         request,
         db,
@@ -164,6 +173,7 @@ def detail_page(requirement_id: str, request: Request, db: Db) -> HTMLResponse:
         requirement=requirement,
         status=current_requirement_status(requirement),
         tests=tests,
+        run_history=run_history,
         read_only=is_read_only(requirement),
         updated_at=as_utc(requirement.updated_at),
     )
