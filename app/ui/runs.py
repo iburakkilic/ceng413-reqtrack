@@ -93,4 +93,5 @@ def detail_page(run_id: str, request: Request, db: Db) -> HTMLResponse:
         run_view=to_out(run),
         sprint=sprint,
         read_only=read_only,
+        **({"projects": []} if run.test_case.project.archived else {}),
     )

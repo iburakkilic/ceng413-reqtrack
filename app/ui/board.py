@@ -84,4 +84,5 @@ def board_page(
         selected_sprint=selected,
         board=board,
         read_only=bool(project and project.archived),
+        **({"projects": []} if project and project.archived else {}),
     )

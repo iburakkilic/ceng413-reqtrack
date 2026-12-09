@@ -117,7 +117,7 @@ def test_board_page_defaults_to_active_sprint_and_shows_live_columns(client):
     assert "Newer planned sprint" in explicit
 
 
-def test_board_empty_states_and_archived_project_has_no_javascript(client):
+def test_board_empty_states_and_archived_board_has_no_controls(client):
     project = new_project(client)
     sprint = new_sprint(client, project["id"])
     assert (
@@ -149,7 +149,8 @@ def test_board_empty_states_and_archived_project_has_no_javascript(client):
     ).text
     assert "Archived" in archived
     assert "<button" not in archived
-    assert "<script" not in archived
+    assert "project-picker" not in archived
+    assert 'src="/static/app.js' in archived
 
     no_sprint_project = new_project(client, "No sprint project")
     no_sprint = page(client, f"/ui/board?project_id={no_sprint_project['id']}")
@@ -252,7 +253,7 @@ def test_test_case_and_requirement_history_use_saved_run_data(client):
     assert "No runs yet" not in requirement_html
 
 
-def test_archived_run_pages_have_no_mutation_buttons_or_javascript(client):
+def test_archived_run_pages_have_no_mutation_controls_or_page_scripts(client):
     project = new_project(client)
     case = new_case(client, project["id"])
     run = post(client, "/runs", test_case_id=case["id"], executed_by="QA")
@@ -263,7 +264,9 @@ def test_archived_run_pages_have_no_mutation_buttons_or_javascript(client):
     run_html = page(client, f"/ui/runs/{run['id']}").text
     for html in (case_html, run_html):
         assert "<button" not in html
-        assert "<script" not in html
+        assert "project-picker" not in html
+        assert 'src="/static/app.js' in html
+        assert "/static/run-pages.js" not in html
     assert 'id="start-run-form"' not in case_html
     assert "read-only" in run_html
 
