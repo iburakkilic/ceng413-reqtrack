@@ -35,8 +35,10 @@
       </div>
       <h3>Action</h3><p class="pre">{{ step.action }}</p>
       <h3>Expected result</h3><p class="pre">{{ step.expected_result or "—" }}</p>
+      {% if read_only %}
       <h3>Actual result</h3><p class="pre">{{ step.actual_result or "—" }}</p>
       <h3>Note</h3><p class="pre">{{ step.note or "—" }}</p>
+      {% endif %}
     </div>
     {% if not read_only %}
     <form class="run-result-form" data-run-id="{{ run.id }}" data-step-id="{{ step.id }}">

@@ -216,7 +216,13 @@ def test_test_case_start_run_form_and_run_page(client):
     )
     assert result.status_code == 200
     saved = page(client, f"/ui/runs/{run['id']}").text
-    assert "Denied" in saved and "Retry" in saved
+    assert "<h3>Actual result</h3>" not in saved
+    assert "<h3>Note</h3>" not in saved
+    assert (
+        '<textarea name="actual_result" rows="2" maxlength="5000">Denied</textarea>'
+        in saved
+    )
+    assert '<textarea name="note" rows="2" maxlength="5000">Retry</textarea>' in saved
     assert "Failed" in saved
 
     no_steps = new_case(client, project["id"], title="No steps", steps=())
@@ -260,6 +266,11 @@ def test_archived_run_pages_have_no_mutation_controls_or_page_scripts(client):
     project = new_project(client)
     case = new_case(client, project["id"])
     run = post(client, "/runs", test_case_id=case["id"], executed_by="QA")
+    result = client.put(
+        f"/runs/{run['id']}/results/{run['steps'][0]['id']}",
+        json={"result": "failed", "actual_result": "Denied", "note": "Retry"},
+    )
+    assert result.status_code == 200
     archived = client.patch(f"/projects/{project['id']}", json={"archived": True})
     assert archived.status_code == 200
 
@@ -273,6 +284,10 @@ def test_archived_run_pages_have_no_mutation_controls_or_page_scripts(client):
         assert 'data-result="failed"' not in html
         assert 'name="actual_result"' not in html
         assert 'name="note"' not in html
+    assert "<h3>Actual result</h3>" in run_html
+    assert "Denied" in run_html
+    assert "<h3>Note</h3>" in run_html
+    assert "Retry" in run_html
     assert "read-only" in run_html
 
 
