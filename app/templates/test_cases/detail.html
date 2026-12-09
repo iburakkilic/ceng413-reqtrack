@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_pill, local_time %}
+{% block title %}{{ test_case.code }} {{ test_case.title }}{% endblock %}
+{% block scripts %}{% if not read_only %}<script src="/static/test-case-detail.js?v={{ static_version }}" defer></script>{% endif %}{% endblock %}
+{% block main_attributes %} data-poll{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back" href="/ui/test-cases?project_id={{ test_case.project_id }}">← Test cases</a>
+    <div class="title-line">
+      <span class="code-label">{{ test_case.code }}</span>
+      <h1 id="title" data-live>{{ test_case.title }}</h1>
+      <span id="status" data-live aria-live="polite">{{ status_pill(status) }}</span>
+    </div>
+    <p class="muted small">The status comes from the latest run.</p>
+  </div>
+  {% if not read_only %}
+  <div class="actions">
+    <a class="button" href="/ui/test-cases/{{ test_case.id }}/edit">Edit</a>
+    <button class="button" type="button" id="copy">Copy</button>
+    <button class="button danger" type="button" data-delete="/test-cases/{{ test_case.id }}" data-confirm="Delete {{ test_case.code }}? This cannot be undone." data-next="/ui/test-cases?project_id={{ test_case.project_id }}">Delete</button>
+  </div>
+  {% endif %}
+</div>
+<p class="error" id="form-error" role="alert" hidden></p>
+{% if read_only %}<p class="notice">This project is archived, so its test cases are read-only.</p>{% endif %}
+
+<div class="columns">
+  <section class="card body" id="text" data-live>
+    <h2>Preconditions</h2>
+    <p class="pre">{{ test_case.preconditions or "No preconditions." }}</p>
+  </section>
+  <aside class="card body" id="facts" data-live>
+    <dl>
+      <div><dt>Steps</dt><dd>{{ test_case.steps | length }}</dd></div>
+      <div><dt>Runs</dt><dd>{{ test_case.runs | length }}</dd></div>
+      <div><dt>Last run</dt><dd>{% if run %}{{ local_time(run_at) }}{% else %}Never{% endif %}</dd></div>
+      <div><dt>Run by</dt><dd>{{ run.executed_by if run and run.executed_by else "–" }}</dd></div>
+    </dl>
+  </aside>
+</div>
+
+{# The step form is outside the live part, so an update never removes text being typed. #}
+<section class="card table-card">
+  <h2>Steps</h2>
+  <div id="steps" data-live>
+    {% if test_case.steps %}
+    <table>
+      <thead><tr><th scope="col">#</th><th scope="col">Action</th><th scope="col">Expected result</th>{% if not read_only %}<th scope="col"><span class="muted">Change</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for step in test_case.steps %}
+        <tr data-step="{{ step.id }}">
+          <td class="muted">{{ step.position }}</td>
+          <td class="pre" data-field="action">{{ step.action }}</td>
+          <td class="pre" data-field="expected_result">{{ step.expected_result }}</td>
+          {% if not read_only %}
+          <td>
+            <div class="row-actions">
+              <button class="icon-button" type="button" data-action="up" aria-label="Move step {{ step.position }} up"{% if loop.first %} disabled{% endif %}>↑</button>
+              <button class="icon-button" type="button" data-action="down" aria-label="Move step {{ step.position }} down"{% if loop.last %} disabled{% endif %}>↓</button>
+              <button class="icon-button" type="button" data-action="edit" aria-label="Edit step {{ step.position }}">✎</button>
+              <button class="icon-button danger" type="button" data-action="remove" aria-label="Delete step {{ step.position }}">×</button>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No steps yet.</p>
+    {% endif %}
+  </div>
+  {% if not read_only %}
+  <form class="step-form" id="step-form" data-url="/test-cases/{{ test_case.id }}">
+    <h3 id="step-heading">Add a step</h3>
+    <div class="field-row">
+      <label class="field">Action
+        <textarea name="action" rows="2" maxlength="5000" required></textarea>
+      </label>
+      <label class="field">Expected result
+        <textarea name="expected_result" rows="2" maxlength="5000"></textarea>
+      </label>
+    </div>
+    <div class="actions">
+      <button class="button primary" type="submit" id="step-save">Add step</button>
+      <button class="button" type="button" id="step-cancel" hidden>Cancel</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card table-card">
+  <h2>Linked requirements</h2>
+  <div id="requirements" data-live>
+    {% if linked %}
+    <table>
+      <thead><tr><th scope="col">Code</th><th scope="col">Title</th>{% if not read_only %}<th scope="col"><span class="muted">Change</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for r in linked %}
+        <tr>
+          <td class="code"><a href="/ui/requirements/{{ r.id }}">{{ r.code }}</a></td>
+          <td>{{ r.title }}{% if r.epic.archived %} <small class="muted">archived</small>{% endif %}</td>
+          {% if not read_only %}
+          <td><div class="row-actions">{% if not r.epic.archived %}<button class="button" type="button" data-unlink="{{ r.id }}" aria-label="Unlink {{ r.code }}">Unlink</button>{% endif %}</div></td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No requirement is linked, so this test does not verify anything yet.</p>
+    {% endif %}
+  </div>
+  {% if not read_only %}
+  <form class="filters" id="link-form" data-live>
+    {% if linkable %}
+    <select name="requirement" aria-label="Requirement to link" required>
+      <option value="">Choose a requirement</option>
+      {% for r in linkable %}
+      <option value="{{ r.id }}">{{ r.code }} {{ r.title | truncate(80) }}</option>
+      {% endfor %}
+    </select>
+    <button class="button" type="submit">Link</button>
+    {% else %}
+    <span class="muted small">There is no other open requirement to link.</span>
+    {% endif %}
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

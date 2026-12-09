@@ -104,6 +104,10 @@ legend { margin-bottom: 6px; }
 .icon-button { flex: 0 0 40px; height: 40px; border: 1px solid var(--field); border-radius: 8px; background: var(--card); color: #3d4654; font-size: 16px; cursor: pointer; }
 .icon-button:hover { background: var(--grey-soft); }
 .icon-button.danger { color: var(--red); }
+.icon-button:disabled { opacity: .4; cursor: default; }
+.row-actions { display: flex; gap: 6px; }
+.step-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-top: 1px solid var(--line); }
+.step-form h3 { margin: 0; font-size: 15px; }
 .criterion:first-child [data-action="up"], .criterion:last-child [data-action="down"] { visibility: hidden; }
 .form-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding-top: 18px; border-top: 1px solid var(--line); }
 

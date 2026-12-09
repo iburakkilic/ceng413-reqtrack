@@ -262,22 +262,16 @@ def load_test_case(db: Session, test_case_id: int) -> TestCase:
     return test_case
 
 
-# ---------------------------------------------------------------- routes
-
-
-@router.get("", response_model=list[TestCaseOut])
-def list_test_cases(
-    db: Db,
+def find_test_cases(
+    db: Session,
+    *,
     project_id: int | None = None,
     requirement_id: int | None = None,
     status: CaseStatus | None = None,
-    q: Annotated[
-        str | None,
-        Query(max_length=200, description="Text in code, title or preconditions"),
-    ] = None,
+    q: str | None = None,
     include_archived: bool = False,
-) -> list[TestCaseOut]:
-    """FR-09: every filter is optional; filters given together must all match."""
+) -> list[TestCase]:
+    """FR-09: the search behind both the JSON list and the HTML list."""
     stmt = (
         select(TestCase)
         .join(TestCase.project)
@@ -308,11 +302,38 @@ def list_test_cases(
                 TestCase.preconditions.ilike(pattern, escape="\\"),
             )
         )
-    items = [to_out(tc) for tc in db.scalars(stmt)]
+    found = list(db.scalars(stmt))
     # Status is derived from test runs, so it is filtered after it is computed.
     if status is not None:
-        items = [item for item in items if item.status == status]
-    return items
+        found = [tc for tc in found if current_case_status(tc) == status]
+    return found
+
+
+# ---------------------------------------------------------------- routes
+
+
+@router.get("", response_model=list[TestCaseOut])
+def list_test_cases(
+    db: Db,
+    project_id: int | None = None,
+    requirement_id: int | None = None,
+    status: CaseStatus | None = None,
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Text in code, title or preconditions"),
+    ] = None,
+    include_archived: bool = False,
+) -> list[TestCaseOut]:
+    """FR-09: every filter is optional; filters given together must all match."""
+    found = find_test_cases(
+        db,
+        project_id=project_id,
+        requirement_id=requirement_id,
+        status=status,
+        q=q,
+        include_archived=include_archived,
+    )
+    return [to_out(tc) for tc in found]
 
 
 @router.get("/{test_case_id}", response_model=TestCaseDetailOut)
