@@ -48,7 +48,7 @@
     <tbody>
       {% for t in tests %}
       <tr>
-        <td class="code">{{ t.test_case.code }}</td>
+        <td class="code"><a href="/ui/test-cases/{{ t.test_case.id }}">{{ t.test_case.code }}</a></td>
         <td>{{ t.test_case.title }}</td>
         <td>{{ status_pill(t.status) }}</td>
         <td class="muted">{% if t.run %}{{ local_time(t.run_at) }}{% if t.run.executed_by %} · {{ t.run.executed_by }}{% endif %}{% else %}Never{% endif %}</td>
