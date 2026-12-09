@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_pill %}
+{% block title %}Test cases{% endblock %}
+{% block main_attributes %} data-poll{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Test cases</h1>
+    {% if project %}
+    <p class="muted" id="summary" data-live>{{ rows | length }} test case{{ "" if rows | length == 1 else "s" }}{% for status, count in counts.items() %} · {{ count }} {{ status.value | replace("_", " ") }}{% endfor %}</p>
+    {% endif %}
+  </div>
+  {% if project and not project.archived %}
+  <a class="button primary" href="/ui/test-cases/new?project_id={{ project.id }}">+ New test case</a>
+  {% endif %}
+</div>
+
+{% if not project %}
+<div class="card empty">
+  <h2>No project yet</h2>
+  <p>Test cases belong to a project. Create a project first.</p>
+</div>
+{% else %}
+{% if project.archived %}
+<p class="notice">This project is archived, so its test cases are read-only.</p>
+{% endif %}
+
+<form class="card filters" method="get" action="/ui/test-cases">
+  <input type="hidden" name="project_id" value="{{ project.id }}">
+  <input type="search" name="q" value="{{ filters.q }}" maxlength="200" aria-label="Search" placeholder="Search code, title or preconditions">
+  <select name="requirement_id" aria-label="Requirement" data-autosubmit>
+    <option value="">All requirements</option>
+    {% for r in requirements %}
+    <option value="{{ r.id }}"{% if r.id == filters.requirement_id %} selected{% endif %}>{{ r.code }} {{ r.title | truncate(50) }}</option>
+    {% endfor %}
+  </select>
+  <select name="status" aria-label="Status" data-autosubmit>
+    <option value="">All statuses</option>
+    {% for s in statuses %}
+    <option value="{{ s.value }}"{% if s == filters.status %} selected{% endif %}>{{ s.value | replace("_", " ") | capitalize }}</option>
+    {% endfor %}
+  </select>
+  <button class="button" type="submit">Search</button>
+  {% if filtered %}<a href="/ui/test-cases?project_id={{ project.id }}">Clear</a>{% endif %}
+</form>
+
+<div class="card table-card" id="test-case-rows" data-live>
+  {% if rows %}
+  <table>
+    <thead><tr><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Requirements</th><th scope="col">Steps</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="code"><a href="/ui/test-cases/{{ row.test_case.id }}">{{ row.test_case.code }}</a></td>
+        <td><a class="plain" href="/ui/test-cases/{{ row.test_case.id }}">{{ row.test_case.title }}</a></td>
+        <td class="muted">{{ row.test_case.requirements | map(attribute="code") | sort | join(", ") or "None" }}</td>
+        <td class="muted">{{ row.test_case.steps | length }}</td>
+        <td>{{ status_pill(row.status) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% elif filtered %}
+  <p class="empty">No test case matches these filters.</p>
+  {% else %}
+  <p class="empty">No test cases yet.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
