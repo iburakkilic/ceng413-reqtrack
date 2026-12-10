@@ -8,7 +8,10 @@ FROM python:3.13.18-slim-trixie AS runtime
 WORKDIR /app
 # Install Debian security updates, remove pip (the running app does not need it, and an
 # old pip in the image shows up in the image scan), create a non-root user.
-RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+# The build cache reuses this layer while the command text stays the same, so new
+# security fixes are not picked up. Change the date below to force a fresh upgrade.
+RUN echo "security updates: 2026-12-10" \
+ && apt-get update && apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/* \
  && python -m pip uninstall -y pip \
  && groupadd -r appgroup && useradd -r -g appgroup -u 1000 appuser
