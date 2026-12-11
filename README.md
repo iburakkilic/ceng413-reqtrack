@@ -32,7 +32,7 @@ The application covers the 24 required features (FR-01 … FR-24) in five groups
 
 1. **Project & Epic management** – projects, epics and their relations.
 2. **Requirements** – functional requirements with acceptance criteria.
-3. **Test cases (FR-09–13)** – test cases linked to requirements, with ordered steps that can be edited and reordered; a test case can be copied. API done.
+3. **Test cases (FR-09–13)** – test cases linked to requirements, with ordered steps that can be edited and reordered; a test case can be copied. API and pages done (`/ui/test-cases`).
 4. **Sprints (FR-14–17)** — API done. Create: `POST /sprints`. List and detail with progress: `GET /sprints`, `GET /sprints/{sprint_id}`. Add or remove requirements: `PUT` / `DELETE /sprints/{sprint_id}/requirements/{requirement_id}`. Change state: `PATCH /sprints/{sprint_id}/state`.
 5. **Test execution & live status** – test runs, step results and live status.
 
@@ -177,6 +177,9 @@ VibeHub builds the image from `main`. A merge does not deploy by itself; for a r
 2. Run the tests and checks above, build the Docker image locally, start it and check
    `/healthz`, `/readyz` and the changed endpoints.
 3. Start the build in VibeHub and read the scan and build-gate logs.
+   If the image scan lists Debian findings that already have a fix, change the date in the
+   `echo "security updates: ..."` line of the `Dockerfile`: the build cache keeps the old
+   `apt-get upgrade` layer while that line stays the same.
 4. Deploy only if there are no open findings, then check the pod logs and the live site.
 5. Add the release to `docs/AI-LOG.md` if an AI tool was used.
 
