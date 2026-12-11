@@ -20,9 +20,12 @@ from app.routers import requirements as requirements_router
 from app.routers import runs as runs_router
 from app.routers import sprints as sprints_router
 from app.routers import test_cases as test_cases_router
+from app.ui import board as board_ui
 from app.ui import projects as projects_ui
 from app.ui import requirements as requirements_ui
+from app.ui import runs as runs_ui
 from app.ui import sprints as sprints_ui
+from app.ui import test_cases as test_cases_ui
 from app.ui.common import STATIC_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -78,8 +81,11 @@ app.include_router(test_cases_router.router)
 # HTML pages (app/ui) and their CSS and JavaScript (app/static).
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(projects_ui.router)
+app.include_router(board_ui.router)
 app.include_router(requirements_ui.router)
+app.include_router(runs_ui.router)
 app.include_router(sprints_ui.router)
+app.include_router(test_cases_ui.router)
 
 
 @app.get("/", include_in_schema=False)

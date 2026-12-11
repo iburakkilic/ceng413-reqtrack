@@ -51,12 +51,12 @@ Interactive documentation: `/docs` (Swagger UI).
 |---|---|---|
 | 1. Project & Epic (FR-01 … FR-04) | `GET /projects`, `POST /projects`, `GET /projects/{id}`, `PATCH /projects/{id}`, `DELETE /projects/{id}`, `GET /epics`, `POST /epics`, `GET /epics/{id}`, `PATCH /epics/{id}`, `DELETE /epics/{id}` | API and pages done |
 | 2. Requirements (FR-05 … FR-08) | `POST /requirements`, `GET /requirements`, `GET /requirements/{id}`, `PATCH /requirements/{id}`, `DELETE /requirements/{id}` | API and pages done |
-| 3. Test cases (FR-09 … FR-13) | `POST /test-cases`, `GET /test-cases`, `GET /test-cases/{id}`, `PATCH /test-cases/{id}`, `DELETE /test-cases/{id}`, `PUT` / `DELETE /test-cases/{id}/requirements/{requirement_id}`, `POST /test-cases/{id}/steps`, `PATCH` / `DELETE /test-cases/{id}/steps/{step_id}`, `PUT /test-cases/{id}/steps/order`, `POST /test-cases/{id}/copy` | API done |
+| 3. Test cases (FR-09 … FR-13) | `POST /test-cases`, `GET /test-cases`, `GET /test-cases/{id}`, `PATCH /test-cases/{id}`, `DELETE /test-cases/{id}`, `PUT` / `DELETE /test-cases/{id}/requirements/{requirement_id}`, `POST /test-cases/{id}/steps`, `PATCH` / `DELETE /test-cases/{id}/steps/{step_id}`, `PUT /test-cases/{id}/steps/order`, `POST /test-cases/{id}/copy` | API and pages done |
 | 4. Sprints (FR-14 … FR-17) | `POST /sprints`, `GET /sprints`, `GET /sprints/{sprint_id}`, `PUT` / `DELETE /sprints/{sprint_id}/requirements/{requirement_id}`, `PATCH /sprints/{sprint_id}/state` | API done |
-| 5. Execution & live status (FR-18 … FR-24) | `POST /runs`, `GET /runs`, `GET /runs/{run_id}`, `PUT /runs/{run_id}/results/{step_id}`, `GET /sprints/{sprint_id}/board` | FR-18 … FR-24 JSON API done; HTML pages not started |
+| 5. Execution & live status (FR-18 … FR-24) | `POST /runs`, `GET /runs`, `GET /runs/{run_id}`, `PUT /runs/{run_id}/results/{step_id}`, `GET /sprints/{sprint_id}/board`, `/ui/board`, `/ui/runs/{id}` | FR-18 … FR-24 JSON API and pages done |
 
-The site (`/`) opens the HTML pages at `/ui` (so far: the shared layout, the project and epic pages at `/ui/projects`, and the requirement pages at
-`/ui/requirements`). They read from the database and save through the JSON API above.
+The site (`/`) opens the HTML pages at `/ui` (so far: the shared layout, the project and epic pages at `/ui/projects`,
+the requirement pages at `/ui/requirements` and the test case pages at `/ui/test-cases`). They read from the database and save through the JSON API above.
 Open pages update themselves every 3 seconds when a test result changes (FR-23).
 
 Requirements API rules:
@@ -195,6 +195,7 @@ app/
   ui/common.py             shared by all HTML pages: layout, menu, project selector
   ui/projects.py           project and epic pages (/ui/projects)
   ui/requirements.py       requirement pages (/ui/requirements)
+  ui/test_cases.py         test case pages (/ui/test-cases)
   templates/               Jinja2 templates (base.html is the shared layout)
   static/                  CSS and JavaScript, no framework
 tests/                     pytest tests (status rules, models, API)

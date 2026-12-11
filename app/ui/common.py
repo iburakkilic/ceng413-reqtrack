@@ -30,9 +30,9 @@ STATIC_DIR = APP_DIR / "static"
 MENU: list[tuple[str, str, str | None]] = [
     ("projects", "Projects & epics", "/ui/projects"),
     ("requirements", "Requirements", "/ui/requirements"),
-    ("test-cases", "Test cases", None),
+    ("test-cases", "Test cases", "/ui/test-cases"),
     ("sprints", "Sprints", "/ui/sprints"),
-    ("board", "Sprint board", None),
+    ("board", "Sprint board", "/ui/board"),
 ]
 
 
