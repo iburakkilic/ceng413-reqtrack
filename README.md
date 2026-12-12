@@ -34,7 +34,7 @@ The application covers the 24 required features (FR-01 … FR-24) in five groups
 2. **Requirements** – functional requirements with acceptance criteria.
 3. **Test cases (FR-09–13)** – test cases linked to requirements, with ordered steps that can be edited and reordered; a test case can be copied. API and pages done (`/ui/test-cases`).
 4. **Sprints (FR-14–17)** — API done. Create: `POST /sprints`. List and detail with progress: `GET /sprints`, `GET /sprints/{sprint_id}`. Add or remove requirements: `PUT` / `DELETE /sprints/{sprint_id}/requirements/{requirement_id}`. Change state: `PATCH /sprints/{sprint_id}/state`. HTML pages: project-scoped sprint list and creation form at `/ui/sprints`, and sprint detail with requirement assignment, state changes, and progress at `/ui/sprints/{sprint_id}`. Closed sprints are read-only.
-5. **Test execution & live status** – test runs, step results and live status.
+5. **Test execution & live status** – test runs, step results and live status. API and pages done (`/ui/board`, `/ui/runs/{id}`; run history on the test case and requirement pages).
 
 
 ### Status rules
@@ -56,8 +56,9 @@ Interactive documentation: `/docs` (Swagger UI).
 | 4. Sprints (FR-14 … FR-17) | `POST /sprints`, `GET /sprints`, `GET /sprints/{sprint_id}`, `PUT` / `DELETE /sprints/{sprint_id}/requirements/{requirement_id}`, `PATCH /sprints/{sprint_id}/state`, `/ui/sprints`, `/ui/sprints/{sprint_id}` | API and pages done |
 | 5. Execution & live status (FR-18 … FR-24) | `POST /runs`, `GET /runs`, `GET /runs/{run_id}`, `PUT /runs/{run_id}/results/{step_id}`, `GET /sprints/{sprint_id}/board`, `/ui/board`, `/ui/runs/{id}` | FR-18 … FR-24 JSON API and pages done |
 
-The site (`/`) opens the HTML pages at `/ui` (so far: the shared layout, the project and epic pages at `/ui/projects`,
-the requirement pages at `/ui/requirements`, the test case pages at `/ui/test-cases`, and the sprint pages at `/ui/sprints`). They read from the database and save through the JSON API above.
+The site (`/`) opens the HTML pages at `/ui` (the shared layout, the project and epic pages at `/ui/projects`,
+the requirement pages at `/ui/requirements`, the test case pages at `/ui/test-cases`, the sprint pages at `/ui/sprints`,
+the sprint board at `/ui/board`, and run pages at `/ui/runs/{id}`). They read from the database and save through the JSON API above.
 Open pages update themselves every 3 seconds when a test result changes (FR-23).
 
 Requirements API rules:
@@ -200,6 +201,9 @@ app/
   ui/projects.py           project and epic pages (/ui/projects)
   ui/requirements.py       requirement pages (/ui/requirements)
   ui/test_cases.py         test case pages (/ui/test-cases)
+  ui/sprints.py            sprint pages (/ui/sprints)
+  ui/board.py              sprint board (/ui/board)
+  ui/runs.py               run pages (/ui/runs/{id})
   templates/               Jinja2 templates (base.html is the shared layout)
   static/                  CSS and JavaScript, no framework
 tests/                     pytest tests (status rules, models, API)
