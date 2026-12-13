@@ -41,8 +41,8 @@ The application covers the 24 required features (FR-01 … FR-24) in five groups
 
 | Level | Rule |
 |---|---|
-| Test case | Any step **fails** → test **failed** · all steps **pass** → test **passed** |
-| Requirement | All linked tests **passed** → **verified** · any test **failed** → **failed** · some tests **not run** → **waiting** |
+| Test case | Never run → **not run** · any step **fails** → test **failed** · all steps **pass** → test **passed** · some steps without a result → **in progress** |
+| Requirement | All linked tests **passed** → **verified** · any test **failed** → **failed** · otherwise (some tests not passed yet, or no linked test) → **waiting** |
 
 ### API and progress
 
@@ -80,8 +80,8 @@ Requirements API rules:
 
 - A requirement needs a title and at least one acceptance criterion. Codes are
   `REQ-001`, `REQ-002`, … per project (highest number in use + 1).
-- Without `epic_id`, a requirement goes into a "Default project" / "General" epic until
-  the project and epic API exists.
+- Without `epic_id`, a requirement goes into a "Default project" / "General" epic (kept so
+  API clients that send no epic still work; the pages always send one).
 - `PATCH` changes only the fields sent; `acceptance_criteria` replaces the whole list.
   An epic can only be changed to another epic of the same project.
 - `GET /requirements` filters: `project_id`, `epic_id`, `priority`, `status`, `q`
@@ -225,10 +225,16 @@ app/
   i18n.py                  interface language: English (default) and Turkish texts
   db.py                    database engine, session per request, table creation
   models.py                tables: project, epic, requirement, test case, step, sprint, run, result
+  security.py              security headers on every response (CSP and others)
   status.py                status rules (pure functions)
   tracking.py              current status of stored objects (uses status.py)
+  routers/projects.py      /projects API
+  routers/epics.py         /epics API
   routers/requirements.py  /requirements API
   routers/test_cases.py    /test-cases API
+  routers/sprints.py       /sprints API
+  routers/runs.py          /runs API (start a run, record results, history)
+  routers/board.py         /sprints/{id}/board API
   ui/common.py             shared by all HTML pages: layout, menu, project switcher
   ui/language.py           EN / TR switch (/ui/language/{code})
   ui/dashboard.py          dashboard, the first page (/ui/dashboard)
@@ -241,7 +247,7 @@ app/
   ui/traceability.py       traceability page (/ui/traceability)
   templates/               Jinja2 templates (base.html is the shared layout)
   static/                  CSS and JavaScript, no framework
-tests/                     pytest tests (status rules, models, API)
+tests/                     pytest tests: status rules, models, every API and every page, language, security headers
 docs/AI-LOG.md             AI use log
 docs/AI-PROMPT.md          shared prompt for AI coding tools (give it to your AI first)
 .github/workflows/ci.yml   CI pipeline
