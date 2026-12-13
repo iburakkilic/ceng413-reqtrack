@@ -1,5 +1,8 @@
 """Tests for the traceability page (/ui/traceability)."""
 
+import re
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -182,3 +185,13 @@ def test_traceability_without_requirements_archived_and_escaping(client):
     archived = page(client, f"/ui/traceability?project_id={project['id']}")
     assert "This project is archived" in archived
     assert "&lt;script&gt;x&lt;/script&gt;" in archived
+
+
+def test_hidden_step_labels_stay_inside_the_scrolling_card():
+    """The hidden step labels are position: absolute. The scrolling card must be their
+    containing block, otherwise they stretch the whole page sideways on a phone."""
+    css_path = Path(__file__).resolve().parent.parent / "app" / "static" / "app.css"
+    rule = re.search(r"\.table-card \{([^}]*)\}", css_path.read_text(encoding="utf-8"))
+    assert rule is not None
+    assert "position: relative" in rule.group(1)
+    assert "overflow-x: auto" in rule.group(1)
