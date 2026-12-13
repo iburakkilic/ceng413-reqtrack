@@ -143,6 +143,11 @@ Rules of the run history (`GET /runs`, FR-24):
 - **Health endpoints** and **resource limits** are defined.
 - **Unit tests** and a CI pipeline with security checks
   (secret scan, SAST, SCA, image build, image scan).
+- **Security headers** on every response (`app/security.py`): a Content-Security-Policy that
+  allows only files from this site (no inline scripts or styles, no other sites, no framing),
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` and
+  `Permissions-Policy`. The API docs (`/docs`, `/redoc`) get no CSP, because Swagger UI needs an
+  inline script and CDN files. A test fails if a template adds inline code the policy would block.
 
 ---
 
