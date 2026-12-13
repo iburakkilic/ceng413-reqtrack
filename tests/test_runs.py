@@ -474,3 +474,70 @@ def test_run_history_unknown_filters_and_existing_objects_without_runs(client):
     assert (
         client.get("/runs", params={"requirement_id": requirement["id"]}).json() == []
     )
+
+
+def test_run_history_filters_by_project_sprint_status_and_text(client):
+    project = new_project(client)
+    other_project = new_project(client, "Other")
+    sprint = new_sprint(client, project["id"])
+    login = new_case(client, project["id"], title="Login")
+    search = new_case(client, project["id"], title="Search 100%_done")
+    elsewhere = new_case(client, other_project["id"], title="Login elsewhere")
+
+    failed = new_run(client, login["id"], sprint_id=sprint["id"], executed_by="Ayşe")
+    failed_result = client.put(
+        f"/runs/{failed['id']}/results/{failed['steps'][0]['id']}",
+        json={"result": "failed"},
+    )
+    assert failed_result.status_code == 200
+    passed = new_run(client, search["id"], sprint_id=sprint["id"], executed_by="Mert")
+    for step in passed["steps"]:
+        response = client.put(
+            f"/runs/{passed['id']}/results/{step['id']}", json={"result": "passed"}
+        )
+        assert response.status_code == 200
+    open_run = new_run(client, login["id"], executed_by="Mert")
+    other = new_run(client, elsewhere["id"], executed_by="Ayşe")
+
+    def ids(**params):
+        response = client.get("/runs", params=params)
+        assert response.status_code == 200, response.text
+        return sorted(item["id"] for item in response.json())
+
+    assert ids() == sorted([failed["id"], passed["id"], open_run["id"], other["id"]])
+    assert ids(project_id=project["id"]) == sorted(
+        [failed["id"], passed["id"], open_run["id"]]
+    )
+    assert ids(project_id=other_project["id"]) == [other["id"]]
+    assert ids(sprint_id=sprint["id"]) == sorted([failed["id"], passed["id"]])
+    assert ids(status="failed") == [failed["id"]]
+    assert ids(status="passed") == [passed["id"]]
+    assert ids(status="in_progress") == sorted([open_run["id"], other["id"]])
+    assert ids(status="not_run") == []
+    # q matches who ran it, the test case code and its title, case-insensitively.
+    assert ids(q="ayşe") == sorted([failed["id"], other["id"]])
+    assert ids(q=login["code"], project_id=project["id"]) == sorted(
+        [failed["id"], open_run["id"]]
+    )
+    assert ids(q="ELSEWHERE") == [other["id"]]
+    # % and _ are plain characters, not wildcards.
+    assert ids(q="100%_") == [passed["id"]]
+    assert ids(q="%") == [passed["id"]]
+    assert ids(q="   ") == ids()
+    assert ids(project_id=project["id"], status="in_progress", q="mert") == [
+        open_run["id"]
+    ]
+    assert ids(sprint_id=sprint["id"], test_case_id=login["id"]) == [failed["id"]]
+
+
+def test_run_history_rejects_unknown_project_sprint_and_bad_values(client):
+    assert client.get("/runs", params={"project_id": 999}).status_code == 404
+    assert client.get("/runs", params={"sprint_id": 999}).status_code == 404
+    assert client.get("/runs", params={"status": "broken"}).status_code == 422
+    assert client.get("/runs", params={"q": "x" * 201}).status_code == 422
+    assert client.get("/runs", params={"project_id": "abc"}).status_code == 422
+
+    project = new_project(client)
+    sprint = new_sprint(client, project["id"])
+    assert client.get("/runs", params={"project_id": project["id"]}).json() == []
+    assert client.get("/runs", params={"sprint_id": sprint["id"]}).json() == []

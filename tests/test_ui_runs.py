@@ -328,3 +328,100 @@ def test_run_history_empty_state_on_test_case_and_requirement_pages(client):
     requirement_page = page(client, f"/ui/requirements/{requirement['id']}").text
     assert "No runs yet" in case_page
     assert "No runs yet" in requirement_page
+
+
+def finish(client, run, outcome):
+    for step in run["steps"]:
+        response = client.put(
+            f"/runs/{run['id']}/results/{step['id']}", json={"result": outcome}
+        )
+        assert response.status_code == 200, response.text
+
+
+def test_test_runs_list_page_shows_filters_and_live_rows(client):
+    project = new_project(client)
+    epic = new_epic(client, project["id"])
+    requirement = new_requirement(client, epic["id"])
+    sprint = new_sprint(client, project["id"], "Sprint 1")
+    login = new_case(client, project["id"], requirements=[requirement["id"]])
+    other = new_case(client, project["id"], title="Logout test")
+    failed = post(
+        client,
+        "/runs",
+        test_case_id=login["id"],
+        executed_by="Yeşim",
+        sprint_id=sprint["id"],
+    )
+    finish(client, failed, "failed")
+    passed = post(client, "/runs", test_case_id=other["id"], executed_by="Melike")
+    finish(client, passed, "passed")
+    open_run = post(client, "/runs", test_case_id=other["id"], executed_by="Burak")
+
+    html = page(client, f"/ui/runs?project_id={project['id']}").text
+    assert '<a href="/ui/runs?project_id=' in html and 'aria-current="page"' in html
+    assert 'id="main" data-poll' in html
+    assert 'id="summary" data-live' in html and 'id="run-rows" data-live' in html
+    assert "3 runs · 1 in progress · 1 passed · 1 failed" in html
+    for run in (failed, passed, open_run):
+        assert f'href="/ui/runs/{run["id"]}"' in html
+    assert login["code"] in html and requirement["code"] in html
+    assert "Sprint 1" in html and "Yeşim" in html and "Melike" in html
+    # Newest first: the open run was started last.
+    assert html.index(f"Run #{open_run['id']}") < html.index(f"Run #{failed['id']}")
+    assert '<option value="not_run"' not in html
+
+    by_sprint = page(
+        client, f"/ui/runs?project_id={project['id']}&sprint_id={sprint['id']}"
+    ).text
+    assert f"Run #{failed['id']}" in by_sprint
+    assert f"Run #{passed['id']}" not in by_sprint
+    assert "Clear" in by_sprint
+
+    by_status = page(client, f"/ui/runs?project_id={project['id']}&status=passed").text
+    assert f"Run #{passed['id']}" in by_status
+    assert f"Run #{open_run['id']}" not in by_status
+
+    by_case = page(
+        client, f"/ui/runs?project_id={project['id']}&test_case_id={other['id']}"
+    ).text
+    assert f"Run #{passed['id']}" in by_case and f"Run #{failed['id']}" not in by_case
+
+    by_text = page(client, f"/ui/runs?project_id={project['id']}&q=burak").text
+    assert f"Run #{open_run['id']}" in by_text and f"Run #{passed['id']}" not in by_text
+
+    none = page(client, f"/ui/runs?project_id={project['id']}&q=nobody").text
+    assert "No run matches these filters." in none
+
+    # Empty and unknown choices are ignored, like on the other list pages.
+    ignored = page(
+        client,
+        f"/ui/runs?project_id={project['id']}&sprint_id=&status=not_run&test_case_id=x",
+    ).text
+    assert "3 runs" in ignored and "Clear" not in ignored
+
+    run_page = page(client, f"/ui/runs/{failed['id']}").text
+    assert f'href="/ui/runs?project_id={project["id"]}">← All runs' in run_page
+    assert f'href="/ui/test-cases/{login["id"]}"' in run_page
+
+
+def test_test_runs_list_page_empty_states_archived_and_escaping(client):
+    empty = page(client, "/ui/runs").text
+    assert "No project yet" in empty
+
+    project = new_project(client, "Runs <b>page</b>")
+    no_runs = page(client, f"/ui/runs?project_id={project['id']}").text
+    assert "No runs yet" in no_runs and "0 runs" in no_runs
+    assert "Runs &lt;b&gt;page&lt;/b&gt;" in no_runs
+
+    case = new_case(client, project["id"], title="<script>alert(1)</script>")
+    post(client, "/runs", test_case_id=case["id"], executed_by="<i>QA</i>")
+    html = page(client, f"/ui/runs?project_id={project['id']}").text
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+    assert "&lt;i&gt;QA&lt;/i&gt;" in html
+
+    assert client.patch(
+        f"/projects/{project['id']}", json={"archived": True}
+    ).status_code in (200, 204)
+    archived = page(client, f"/ui/runs?project_id={project['id']}").text
+    assert "This project is archived" in archived

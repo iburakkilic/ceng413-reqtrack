@@ -4,7 +4,7 @@
 {% block scripts %}{% if not read_only %}<script src="/static/run-pages.js?v={{ static_version }}" defer></script>{% endif %}{% endblock %}
 {% block main_attributes %} data-poll{% endblock %}
 {% block content %}
-<p><a class="back" href="/ui/test-cases/{{ run.test_case.id }}">← {{ run.test_case.code }}</a></p>
+<p><a class="back" href="/ui/runs?project_id={{ project.id }}">← All runs</a> · <a class="back" href="/ui/test-cases/{{ run.test_case.id }}">{{ run.test_case.code }}</a></p>
 <div class="page-head">
   <div>
     <div class="title-line"><h1>Run #{{ run.id }}</h1><span id="run-status" data-live aria-live="polite">{{ status_pill(run_view.status) }}</span></div>

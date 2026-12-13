@@ -1,15 +1,16 @@
-"""Test execution API (FR-18 and FR-19)."""
+"""Test execution API (FR-18, FR-19) and the run history (FR-24)."""
 
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import AfterValidator, BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db import get_db
 from app.models import (
+    Project,
     Requirement,
     Sprint,
     SprintState,
@@ -130,7 +131,6 @@ def to_out(run: TestRun) -> RunOut:
 
 
 def to_history_out(run: TestRun) -> RunHistoryOut:
-    steps = [step.id for step in run.test_case.steps]
     return RunHistoryOut(
         id=run.id,
         test_case_code=run.test_case.code,
@@ -139,7 +139,7 @@ def to_history_out(run: TestRun) -> RunHistoryOut:
         executed_by=run.executed_by,
         started_at=as_utc(run.started_at),
         finished_at=as_utc(run.finished_at),
-        status=case_status(steps, run.results_by_step()),
+        status=run_status(run),
     )
 
 
@@ -184,25 +184,34 @@ def get_run(run_id: int, db: Db) -> RunOut:
     return to_out(load_run(db, run_id))
 
 
-@router.get("", response_model=list[RunHistoryOut])
-def list_runs(
-    db: Db,
+def find_runs(
+    db: Session,
+    *,
+    project_id: int | None = None,
+    sprint_id: int | None = None,
     test_case_id: int | None = None,
     requirement_id: int | None = None,
-) -> list[RunHistoryOut]:
-    if test_case_id is not None and db.get(TestCase, test_case_id) is None:
-        raise HTTPException(status_code=404, detail="test case not found")
-    if requirement_id is not None and db.get(Requirement, requirement_id) is None:
-        raise HTTPException(status_code=404, detail="requirement not found")
+    status: CaseStatus | None = None,
+    q: str | None = None,
+) -> list[TestRun]:
+    """FR-24: the search behind both the JSON history and the Test runs page.
 
+    Newest first. q matches the executor, the test case code or its title.
+    """
     query = (
         select(TestRun)
+        .join(TestRun.test_case)
         .options(
             selectinload(TestRun.test_case).selectinload(TestCase.steps),
+            selectinload(TestRun.test_case).selectinload(TestCase.requirements),
             selectinload(TestRun.step_results),
         )
         .order_by(TestRun.started_at.desc(), TestRun.id.desc())
     )
+    if project_id is not None:
+        query = query.where(TestCase.project_id == project_id)
+    if sprint_id is not None:
+        query = query.where(TestRun.sprint_id == sprint_id)
     if test_case_id is not None:
         query = query.where(TestRun.test_case_id == test_case_id)
     if requirement_id is not None:
@@ -213,7 +222,57 @@ def list_runs(
                 )
             )
         )
-    return [to_history_out(run) for run in db.scalars(query)]
+    if q and q.strip():
+        escaped = (
+            q.strip().replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
+        )
+        pattern = f"%{escaped}%"
+        query = query.where(
+            or_(
+                TestRun.executed_by.ilike(pattern, escape="\\"),
+                TestCase.code.ilike(pattern, escape="\\"),
+                TestCase.title.ilike(pattern, escape="\\"),
+            )
+        )
+    runs = list(db.scalars(query))
+    # A run's status is derived from its step results, so it is filtered afterwards.
+    if status is not None:
+        runs = [run for run in runs if run_status(run) == status]
+    return runs
+
+
+def run_status(run: TestRun) -> CaseStatus:
+    return case_status([step.id for step in run.test_case.steps], run.results_by_step())
+
+
+@router.get("", response_model=list[RunHistoryOut])
+def list_runs(
+    db: Db,
+    project_id: int | None = None,
+    sprint_id: int | None = None,
+    test_case_id: int | None = None,
+    requirement_id: int | None = None,
+    status: CaseStatus | None = None,
+    q: Annotated[str | None, Query(max_length=200)] = None,
+) -> list[RunHistoryOut]:
+    for model, value, name in (
+        (Project, project_id, "project"),
+        (Sprint, sprint_id, "sprint"),
+        (TestCase, test_case_id, "test case"),
+        (Requirement, requirement_id, "requirement"),
+    ):
+        if value is not None and db.get(model, value) is None:
+            raise HTTPException(status_code=404, detail=f"{name} not found")
+    runs = find_runs(
+        db,
+        project_id=project_id,
+        sprint_id=sprint_id,
+        test_case_id=test_case_id,
+        requirement_id=requirement_id,
+        status=status,
+        q=q,
+    )
+    return [to_history_out(run) for run in runs]
 
 
 @router.put("/{run_id}/results/{step_id}", response_model=RunOut)

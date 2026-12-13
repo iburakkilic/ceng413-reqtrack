@@ -31,6 +31,7 @@ MENU: list[tuple[str, str, str | None]] = [
     ("projects", "Projects & epics", "/ui/projects"),
     ("requirements", "Requirements", "/ui/requirements"),
     ("test-cases", "Test cases", "/ui/test-cases"),
+    ("runs", "Test runs", "/ui/runs"),
     ("sprints", "Sprints", "/ui/sprints"),
     ("board", "Sprint board", "/ui/board"),
 ]
