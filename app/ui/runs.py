@@ -1,4 +1,4 @@
-"""Run detail and history pages (FR-18, FR-19 and FR-24)."""
+"""Test runs list, run detail and history pages (FR-18, FR-19 and FR-24)."""
 
 from collections.abc import Iterable
 from typing import Annotated
@@ -11,13 +11,15 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import Sprint, SprintState, TestCase, TestRun
 from app.routers.requirements import as_utc
-from app.routers.runs import load_run, to_out
-from app.status import case_status
-from app.ui.common import parse_int, pick_project, render
+from app.routers.runs import find_runs, load_run, to_out
+from app.status import CaseStatus, case_status
+from app.ui.common import parse_choice, parse_int, pick_project, render
 
 router = APIRouter(prefix="/ui/runs", include_in_schema=False)
 Db = Annotated[Session, Depends(get_db)]
-SECTION = "test-cases"
+SECTION = "runs"
+# A run is never "not run": it has started, so it is in progress, passed or failed.
+RUN_STATUSES = [CaseStatus.IN_PROGRESS, CaseStatus.PASSED, CaseStatus.FAILED]
 
 
 def build_history_rows(
@@ -68,8 +70,66 @@ def not_found(request: Request, db: Session) -> HTMLResponse:
         project=pick_project(db, None),
         status_code=404,
         message="This test run does not exist.",
-        back_url="/ui/test-cases",
-        back_label="Test cases",
+        back_url="/ui/runs",
+        back_label="Test runs",
+    )
+
+
+@router.get("")
+def list_page(
+    request: Request,
+    db: Db,
+    project_id: str = "",
+    sprint_id: str = "",
+    test_case_id: str = "",
+    status: str = "",
+    q: str = "",
+) -> HTMLResponse:
+    """FR-24: every run of the project, newest first. Filters are plain text here,
+    because an empty choice in a form sends "".
+    """
+    project = pick_project(db, parse_int(project_id))
+    chosen_status = parse_choice(CaseStatus, status)
+    filters = {
+        "sprint_id": parse_int(sprint_id),
+        "test_case_id": parse_int(test_case_id),
+        "status": chosen_status if chosen_status in RUN_STATUSES else None,
+        "q": q[:200].strip(),
+    }
+    rows: list[dict[str, object]] = []
+    sprints: list[Sprint] = []
+    test_cases: list[TestCase] = []
+    if project is not None:
+        runs = find_runs(db, project_id=project.id, **filters)
+        rows = build_history_rows(db, [(run.test_case, run) for run in runs])
+        sprints = list(
+            db.scalars(
+                select(Sprint)
+                .where(Sprint.project_id == project.id)
+                .order_by(Sprint.id)
+            )
+        )
+        test_cases = list(
+            db.scalars(
+                select(TestCase)
+                .where(TestCase.project_id == project.id)
+                .order_by(TestCase.id)
+            )
+        )
+    statuses = [row["status"] for row in rows]
+    return render(
+        request,
+        db,
+        "runs/list.html",
+        section=SECTION,
+        project=project,
+        rows=rows,
+        counts={s: statuses.count(s) for s in RUN_STATUSES},
+        filters=filters,
+        filtered=any(filters.values()),
+        sprints=sprints,
+        test_cases=test_cases,
+        statuses=RUN_STATUSES,
     )
 
 
