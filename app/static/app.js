@@ -3,6 +3,7 @@
 //   <select data-autosubmit>              sends its form when the choice changes
 //   <button data-delete="/api/path" ...>  asks, deletes through the JSON API, moves on
 //   <main data-poll>                      live updates (FR-23), see refreshLiveParts
+//   <details class="project-switcher">    closes on Escape or a click outside
 "use strict";
 
 const POLL_MS = 3000;
@@ -94,6 +95,20 @@ document.addEventListener("click", async (event) => {
   } catch (error) {
     showError(error.message);
     button.disabled = false;
+  }
+});
+
+// The project switcher (a <details> element) closes on a click outside it or on Escape.
+document.addEventListener("click", (event) => {
+  for (const open of document.querySelectorAll("details.project-switcher[open]")) {
+    if (!open.contains(event.target)) open.open = false;
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  for (const open of document.querySelectorAll("details.project-switcher[open]")) {
+    open.open = false;
+    open.querySelector("summary").focus();
   }
 });
 

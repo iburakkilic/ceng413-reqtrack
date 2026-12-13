@@ -66,13 +66,13 @@ def test_the_site_opens_on_the_pages(client):
     r = client.get("/", follow_redirects=False)
     assert r.status_code == 302
     assert r.headers["location"] == "/ui"
-    assert "<h1>Requirements</h1>" in client.get("/").text
+    assert "<h1>Dashboard</h1>" in client.get("/").text
 
 
-def test_ui_start_opens_the_requirements(client):
+def test_ui_start_opens_the_dashboard(client):
     r = client.get("/ui", follow_redirects=False)
     assert r.status_code == 307
-    assert r.headers["location"] == "/ui/requirements"
+    assert r.headers["location"] == "/ui/dashboard"
 
 
 def test_static_files_are_served(client):
@@ -133,7 +133,12 @@ def test_list_shows_only_the_chosen_project(client, epic):
     html = page(client, "/ui/requirements", project_id=other["id"])
     assert "In the bank" in html
     assert "In the shop" not in html
-    assert f'<option value="{other["id"]}" selected>Bank demo' in html
+    # The project switcher marks the chosen project and keeps the current page.
+    assert (
+        f'<a href="/ui/requirements?project_id={other["id"]}" aria-current="true">'
+        in html
+    )
+    assert '<span class="switcher-name">Bank demo' in html
 
 
 @pytest.mark.parametrize("project_id", ["", "abc", "999", "9" * 30, "²"])
