@@ -44,7 +44,7 @@
   {% set columns = [("waiting", "Waiting", board.columns.waiting), ("failed", "Failed", board.columns.failed), ("verified", "Verified", board.columns.verified)] %}
   {% for key, label, requirements in columns %}
   <section class="card board-column" id="board-{{ key }}" data-live>
-    <header class="board-column-head"><h2>{{ _(label) }}</h2><span class="count">{{ requirements | length }}</span></header>
+    <header class="board-column-head head-{{ key }}"><h2 class="column-title-{{ key }}">{{ _(label) }}</h2><span class="count">{{ requirements | length }}</span></header>
     {% if requirements %}
     <div class="board-cards">
       {% for requirement in requirements %}

@@ -148,6 +148,19 @@ legend { margin-bottom: 6px; }
 .board-column { min-width: 0; overflow: hidden; }
 .board-column-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px; border-bottom: 1px solid var(--line); }
 .board-column-head h2 { font-size: 15px; }
+/* Each column head in its status colour: waiting yellow, failed red, verified green.
+   A coloured strip on top, a light tint behind and a strong title colour. */
+.board-column-head { border-top: 5px solid transparent; }
+.board-column-head h2 { font-size: 16px; font-weight: 800; letter-spacing: .01em; }
+.head-waiting { border-top-color: #eab308; background: #fef6d8; }
+.head-failed { border-top-color: #dc2626; background: #fde8e6; }
+.head-verified { border-top-color: #16a34a; background: #e3f5e8; }
+.column-title-waiting { color: #a15c00; }
+.column-title-failed { color: #c0261b; }
+.column-title-verified { color: #15803d; }
+.head-waiting .count { background: #eab308; color: #422006; }
+.head-failed .count { background: #dc2626; color: #fff; }
+.head-verified .count { background: #16a34a; color: #fff; }
 .count { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; background: var(--grey-soft); font-size: 13px; font-weight: 700; }
 .board-cards { display: grid; gap: 10px; padding: 12px; }
 .board-item { padding: 14px; border: 1px solid var(--line); border-radius: 8px; }
