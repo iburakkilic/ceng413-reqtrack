@@ -20,6 +20,7 @@ from app.routers import requirements as requirements_router
 from app.routers import runs as runs_router
 from app.routers import sprints as sprints_router
 from app.routers import test_cases as test_cases_router
+from app.security import add_security_headers
 from app.ui import board as board_ui
 from app.ui import dashboard as dashboard_ui
 from app.ui import language as language_ui
@@ -56,6 +57,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="ReqTrack", lifespan=lifespan)
+app.middleware("http")(add_security_headers)
 
 
 # Health probes: VibeHub calls them to see whether the app is up and ready.
