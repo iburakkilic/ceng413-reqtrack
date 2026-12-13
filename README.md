@@ -59,7 +59,8 @@ Interactive documentation: `/docs` (Swagger UI).
 The site (`/`) opens the **dashboard** at `/ui/dashboard`: counts and status bars of the requirements and test cases,
 the progress of the active sprint, the requirements that need attention (failed, or without any test) and the
 latest runs of the chosen project. The project is chosen at the top of the sidebar; choosing another one keeps the
-current page. The layout is centred and at most 1440 px wide.
+current page. The menu is a panel fixed to the left edge of the window (on a phone it sits on top), and the
+page next to it is centred and at most 1240 px wide.
 Other pages: the project and epic pages at `/ui/projects`,
 the requirement pages at `/ui/requirements`, the test case pages at `/ui/test-cases`, the sprint pages at `/ui/sprints`,
 the sprint board at `/ui/board`, the test runs list at `/ui/runs`, run pages at `/ui/runs/{id}` and the traceability
