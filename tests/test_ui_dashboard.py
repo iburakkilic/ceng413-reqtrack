@@ -160,6 +160,9 @@ def test_project_switcher_lists_projects_and_keeps_the_page(client):
         in html
     )
     assert f'<a href="/ui/test-cases?project_id={first["id"]}">' in html
+    # The last entry of the panel opens the new project form.
+    assert f'<a href="/ui/projects/new?project_id={second["id"]}">' in html
+    assert "Create project</span>" in html
     # Archived projects are listed only while one of them is being viewed.
     assert f'?project_id={old["id"]}"' not in html
     viewing_old = page(client, f"/ui/dashboard?project_id={old['id']}")
