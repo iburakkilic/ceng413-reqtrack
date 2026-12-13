@@ -4,7 +4,7 @@
   --page: #f6f7f9; --card: #fff; --blue: #1f5fd6; --blue-dark: #174aa8; --blue-soft: #e8effc;
   --red: #a8261b; --red-soft: #fdecea; --green: #1d6b34; --green-soft: #e6f4ea;
   --amber: #7a4f00; --amber-soft: #fff4e0; --grey-soft: #eceff3;
-  --text-soft: #3d4654; --text-faint: #6b7380; --row-line: var(--row-line); --row-hover: #fafbfc;
+  --text-soft: #3d4654; --text-faint: #6b7380; --row-line: #eef0f3; --row-hover: #fafbfc;
   --cell-soft: #fbfcfd; --bar-bg: rgba(255, 255, 255, .92); --seg-empty: #d5dae1;
   color-scheme: light;
 }

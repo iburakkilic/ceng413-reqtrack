@@ -1,5 +1,8 @@
 """Tests for the light / dark theme switch (cookie, like the language)."""
 
+import re
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -55,3 +58,37 @@ def test_unknown_theme_and_unsafe_next(client):
     assert response.headers["set-cookie"].startswith("theme=light;")
     client.cookies.set("theme", "neon")
     assert 'data-theme="light"' in client.get("/ui/dashboard").text
+
+
+CSS = (Path(__file__).resolve().parent.parent / "app" / "static" / "app.css").read_text(
+    encoding="utf-8"
+)
+
+
+def blocks(selector):
+    """The declarations of every CSS block whose selector is exactly `selector`."""
+    pattern = re.escape(selector) + r"\s*\{([^}]*)\}"
+    return re.findall(pattern, CSS)
+
+
+def variables(block):
+    return dict(re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", block))
+
+
+def test_no_colour_variable_points_to_itself():
+    """`--x: var(--x)` is invalid; the browser then drops every rule that uses it."""
+    for selector in (":root", '[data-theme="dark"]'):
+        for block in blocks(selector):
+            for name, value in variables(block).items():
+                assert f"var({name})" not in value, (selector, name, value)
+
+
+def test_every_used_variable_is_defined_for_both_themes():
+    light = {k: v for b in blocks(":root") for k, v in variables(b).items()}
+    dark = {
+        k: v for b in blocks('[data-theme="dark"]') for k, v in variables(b).items()
+    }
+    used = set(re.findall(r"var\((--[\w-]+)\)", CSS))
+    assert used <= set(light), sorted(used - set(light))
+    # Every colour the dark theme changes has a light value as well.
+    assert set(dark) <= set(light), sorted(set(dark) - set(light))
