@@ -66,6 +66,8 @@ TR: dict[str, str] = {
     "Choose a project": "Proje seçin",
     "Create project": "Proje oluştur",
     "Language": "Dil",
+    "Dark mode": "Karanlık mod",
+    "Light mode": "Aydınlık mod",
     "Dashboard": "Gösterge paneli",
     "Projects & epics": "Projeler ve epikler",
     "Requirements": "Gereksinimler",
