@@ -28,6 +28,7 @@ STATIC_DIR = APP_DIR / "static"
 
 # (key, label, path). A block without pages yet has the path None.
 MENU: list[tuple[str, str, str | None]] = [
+    ("dashboard", "Dashboard", "/ui/dashboard"),
     ("projects", "Projects & epics", "/ui/projects"),
     ("requirements", "Requirements", "/ui/requirements"),
     ("test-cases", "Test cases", "/ui/test-cases"),

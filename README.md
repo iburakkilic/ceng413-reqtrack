@@ -56,9 +56,13 @@ Interactive documentation: `/docs` (Swagger UI).
 | 4. Sprints (FR-14 … FR-17) | `POST /sprints`, `GET /sprints`, `GET /sprints/{sprint_id}`, `PUT` / `DELETE /sprints/{sprint_id}/requirements/{requirement_id}`, `PATCH /sprints/{sprint_id}/state`, `/ui/sprints`, `/ui/sprints/{sprint_id}` | API and pages done |
 | 5. Execution & live status (FR-18 … FR-24) | `POST /runs`, `GET /runs`, `GET /runs/{run_id}`, `PUT /runs/{run_id}/results/{step_id}`, `GET /sprints/{sprint_id}/board`, `/ui/board`, `/ui/runs`, `/ui/runs/{id}` | FR-18 … FR-24 JSON API and pages done |
 
-The site (`/`) opens the HTML pages at `/ui` (the shared layout, the project and epic pages at `/ui/projects`,
+The site (`/`) opens the **dashboard** at `/ui/dashboard`: counts and status bars of the requirements and test cases,
+the progress of the active sprint, the requirements that need attention (failed, or without any test) and the
+latest runs of the chosen project. The project is chosen at the top of the sidebar; choosing another one keeps the
+current page. The layout is centred and at most 1440 px wide.
+Other pages: the project and epic pages at `/ui/projects`,
 the requirement pages at `/ui/requirements`, the test case pages at `/ui/test-cases`, the sprint pages at `/ui/sprints`,
-the sprint board at `/ui/board`, the test runs list at `/ui/runs` and run pages at `/ui/runs/{id}`). They read from the database and save through the JSON API above.
+the sprint board at `/ui/board`, the test runs list at `/ui/runs` and run pages at `/ui/runs/{id}`. They read from the database and save through the JSON API above.
 Open pages update themselves every 3 seconds when a test result changes (FR-23).
 
 Requirements API rules:
@@ -208,7 +212,8 @@ app/
   tracking.py              current status of stored objects (uses status.py)
   routers/requirements.py  /requirements API
   routers/test_cases.py    /test-cases API
-  ui/common.py             shared by all HTML pages: layout, menu, project selector
+  ui/common.py             shared by all HTML pages: layout, menu, project switcher
+  ui/dashboard.py          dashboard, the first page (/ui/dashboard)
   ui/projects.py           project and epic pages (/ui/projects)
   ui/requirements.py       requirement pages (/ui/requirements)
   ui/test_cases.py         test case pages (/ui/test-cases)
