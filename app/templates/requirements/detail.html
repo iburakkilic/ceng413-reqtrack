@@ -5,67 +5,67 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <a class="back" href="/ui/requirements?project_id={{ requirement.project_id }}">← Requirements</a>
+    <a class="back" href="/ui/requirements?project_id={{ requirement.project_id }}">{{ _("← Requirements") }}</a>
     <div class="title-line">
       <span class="code-label">{{ requirement.code }}</span>
       <h1 id="title" data-live>{{ requirement.title }}</h1>
       <span id="status" data-live aria-live="polite">{{ status_pill(status) }}</span>
     </div>
-    <p class="muted small">The status updates by itself when QA records a result.</p>
+    <p class="muted small">{{ _("The status updates by itself when QA records a result.") }}</p>
   </div>
   {% if not read_only %}
   <div class="actions">
-    <a class="button" href="/ui/requirements/{{ requirement.id }}/edit">Edit</a>
-    <button class="button danger" type="button" data-delete="/requirements/{{ requirement.id }}" data-confirm="Delete {{ requirement.code }}? This cannot be undone." data-next="/ui/requirements?project_id={{ requirement.project_id }}">Delete</button>
+    <a class="button" href="/ui/requirements/{{ requirement.id }}/edit">{{ _("Edit") }}</a>
+    <button class="button danger" type="button" data-delete="/requirements/{{ requirement.id }}" data-confirm="{{ _("Delete {code}? This cannot be undone.", code=requirement.code) }}" data-next="/ui/requirements?project_id={{ requirement.project_id }}">{{ _("Delete") }}</button>
   </div>
   {% endif %}
 </div>
 <p class="error" id="form-error" role="alert" hidden></p>
-{% if read_only %}<p class="notice">This requirement is archived, so it is read-only.</p>{% endif %}
+{% if read_only %}<p class="notice">{{ _("This requirement is archived, so it is read-only.") }}</p>{% endif %}
 
 <div class="columns">
   <section class="card body" id="text" data-live>
-    <h2>Description</h2>
-    <p class="pre">{{ requirement.description or "No description." }}</p>
-    <h2>Acceptance criteria</h2>
+    <h2>{{ _("Description") }}</h2>
+    <p class="pre">{{ requirement.description or _("No description.") }}</p>
+    <h2>{{ _("Acceptance criteria") }}</h2>
     <ol>{% for c in requirement.acceptance_criteria %}<li>{{ c.text }}</li>{% endfor %}</ol>
   </section>
   <aside class="card body" id="facts" data-live>
     <dl>
-      <div><dt>Epic</dt><dd>{{ requirement.epic.title }}</dd></div>
-      <div><dt>Priority</dt><dd>{{ requirement.priority | capitalize }}</dd></div>
-      <div><dt>Sprint</dt><dd>{{ requirement.sprints | map(attribute="name") | join(", ") or "None" }}</dd></div>
-      <div><dt>Updated</dt><dd>{{ local_time(updated_at) }}</dd></div>
+      <div><dt>{{ _("Epic") }}</dt><dd>{{ requirement.epic.title }}</dd></div>
+      <div><dt>{{ _("Priority") }}</dt><dd>{{ _(requirement.priority | capitalize) }}</dd></div>
+      <div><dt>{{ _("Sprint") }}</dt><dd>{{ requirement.sprints | map(attribute="name") | join(", ") or _("None") }}</dd></div>
+      <div><dt>{{ _("Updated") }}</dt><dd>{{ local_time(updated_at) }}</dd></div>
     </dl>
   </aside>
 </div>
 
 <section class="card table-card" id="tests" data-live>
-  <h2>Linked test cases</h2>
+  <h2>{{ _("Linked test cases") }}</h2>
   {% if tests %}
   <table>
-    <thead><tr><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Last run</th></tr></thead>
+    <thead><tr><th scope="col">{{ _("Code") }}</th><th scope="col">{{ _("Title") }}</th><th scope="col">{{ _("Status") }}</th><th scope="col">{{ _("Last run") }}</th></tr></thead>
     <tbody>
       {% for t in tests %}
       <tr>
         <td class="code"><a href="/ui/test-cases/{{ t.test_case.id }}">{{ t.test_case.code }}</a></td>
         <td>{{ t.test_case.title }}</td>
         <td>{{ status_pill(t.status) }}</td>
-        <td class="muted">{% if t.run %}{{ local_time(t.run_at) }}{% if t.run.executed_by %} · {{ t.run.executed_by }}{% endif %}{% else %}Never{% endif %}</td>
+        <td class="muted">{% if t.run %}{{ local_time(t.run_at) }}{% if t.run.executed_by %} · {{ t.run.executed_by }}{% endif %}{% else %}{{ _("Never") }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
-  <p class="muted small table-note">One failed test fails the requirement. It is verified when every linked test has passed.</p>
+  <p class="muted small table-note">{{ _("One failed test fails the requirement. It is verified when every linked test has passed.") }}</p>
   {% else %}
-  <p class="empty">No test case is linked yet, so the requirement is waiting.</p>
+  <p class="empty">{{ _("No test case is linked yet, so the requirement is waiting.") }}</p>
   {% endif %}
 </section>
 <section class="card table-card run-history" id="run-history" data-live>
-  <h2>Run history</h2>
+  <h2>{{ _("Run history") }}</h2>
   {% if run_history %}
   <table>
-    <thead><tr><th scope="col">Started</th><th scope="col">Who</th><th scope="col">Sprint</th><th scope="col">Status</th><th scope="col">Run</th></tr></thead>
+    <thead><tr><th scope="col">{{ _("Started") }}</th><th scope="col">{{ _("Who") }}</th><th scope="col">{{ _("Sprint") }}</th><th scope="col">{{ _("Status") }}</th><th scope="col">{{ _("Run") }}</th></tr></thead>
     <tbody>
       {% for row in run_history %}
       <tr>
@@ -73,13 +73,13 @@
         <td>{{ row.run.executed_by }}</td>
         <td>{{ row.sprint.name if row.sprint else "—" }}</td>
         <td>{{ status_pill(row.status) }}</td>
-        <td><a href="/ui/runs/{{ row.run.id }}">{{ row.test_case.code }} · Run #{{ row.run.id }}</a></td>
+        <td><a href="/ui/runs/{{ row.run.id }}">{{ row.test_case.code }} · {{ _("Run #{id}", id=row.run.id) }}</a></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p class="empty">No runs yet</p>
+  <p class="empty">{{ _("No runs yet") }}</p>
   {% endif %}
 </section>
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Not found{% endblock %}
+{% block title %}{{ _("Not found") }}{% endblock %}
 {% block content %}
-<a class="back" href="{{ back_url }}">← {{ back_label }}</a>
-<h1>Not found</h1>
-<p class="muted">{{ message }}</p>
+<a class="back" href="{{ back_url }}">← {{ _(back_label) }}</a>
+<h1>{{ _("Not found") }}</h1>
+<p class="muted">{{ _(message) }}</p>
 {% endblock %}

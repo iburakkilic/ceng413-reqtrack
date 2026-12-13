@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_pill, local_time %}
+{% block title %}{{ _("Traceability") }}{% endblock %}
+{% block main_attributes %} data-poll{% endblock %}
+
+{# One box per step of the latest run: passed, failed or no result yet. #}
+{% macro step_results(trace) -%}
+{% if trace.steps %}
+<ol class="step-dots" aria-label="{{ _("Steps of the latest run") }}">
+  {% for item in trace.steps %}
+  {% set outcome = item.result.value if item.result else "none" %}
+  <li class="step-dot step-{{ outcome }}" {% set result_text = _("no result" if outcome == "none" else outcome) %}title="{{ _("Step {n}", n=item.step.position) }}: {{ item.step.action }} → {{ result_text }}"><span class="visually-hidden">{{ _("Step {n}: {result}", n=item.step.position, result=result_text) }}</span><span aria-hidden="true">{{ item.step.position }}</span></li>
+  {% endfor %}
+</ol>
+{% else %}
+<span class="muted small">{{ _("No steps") }}</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro latest(trace) -%}
+{% if trace.run %}
+<a href="/ui/runs/{{ trace.run.id }}">{{ _("Run #{id}", id=trace.run.id) }}</a><br><span class="muted small">{{ trace.run.executed_by }} · {{ local_time(trace.run_at) }}</span>
+{% else %}
+<span class="muted">{{ _("Never run") }}</span>
+{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Traceability") }}</h1>
+    {% if project %}
+    <p class="muted" id="summary" data-live>{{ requirement_total }} {{ _n(requirement_total, "requirement", "requirements") }} · {{ _("{n} with tests ({p} % covered)", n=tested_total, p=coverage_percent) }} · {{ _("{n} {noun} without a requirement", n=unlinked | length, noun=_n(unlinked | length, "test case", "test cases")) }}</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if not project %}
+<div class="card empty">
+  <h2>{{ _("No project yet") }}</h2>
+  <p>{{ _("Traceability starts with a project. Create a project first.") }}</p>
+</div>
+{% else %}
+{% if project.archived %}
+<p class="notice">{{ _("This project is archived, so it is read-only.") }}</p>
+{% endif %}
+
+<div class="card body trace-chain">
+  <ol class="chain" aria-label="{{ _("Traceability chain") }}">
+    <li><span>{{ _("Epic") }}</span></li><li><span>{{ _("Requirement") }}</span></li><li><span>{{ _("Test case") }}</span></li><li><span>{{ _("Step") }}</span></li><li><span>{{ _("Result") }}</span></li>
+  </ol>
+  <p class="muted small">{{ _("Each requirement with the test cases that prove it, and the result of every step in each test case's latest run. Statuses are computed from those results.") }}
+    <span class="legend-inline"><span class="step-dot step-passed" aria-hidden="true">1</span> {{ _("passed") }} <span class="step-dot step-failed" aria-hidden="true">2</span> {{ _("failed") }} <span class="step-dot step-none" aria-hidden="true">3</span> {{ _("no result yet") }}</span>
+  </p>
+</div>
+
+<form class="card filters" method="get" action="/ui/traceability">
+  <input type="hidden" name="project_id" value="{{ project.id }}">
+  <select name="epic_id" aria-label="{{ _("Epic") }}" data-autosubmit>
+    <option value="">{{ _("All epics") }}</option>
+    {% for e in epics %}
+    <option value="{{ e.id }}"{% if e.id == filters.epic_id %} selected{% endif %}>{{ e.title | truncate(50) }}</option>
+    {% endfor %}
+  </select>
+  <select name="status" aria-label="{{ _("Requirement status") }}" data-autosubmit>
+    <option value="">{{ _("All statuses") }}</option>
+    {% for s in statuses %}
+    <option value="{{ s.value }}"{% if s == filters.status %} selected{% endif %}>{{ _(s.value | capitalize) }}</option>
+    {% endfor %}
+  </select>
+  <label class="check"><input type="checkbox" name="gaps" value="true" data-autosubmit{% if filters.gaps %} checked{% endif %}> {{ _("Only requirements without tests") }}</label>
+  <button class="button" type="submit">{{ _("Show") }}</button>
+  {% if filtered %}<a href="/ui/traceability?project_id={{ project.id }}">{{ _("Clear") }}</a>{% endif %}
+</form>
+
+<div id="trace-groups" data-live class="trace-groups">
+  {% for group in groups %}
+  <section class="card table-card trace-epic">
+    <h2><span class="muted small">{{ _("Epic") }}</span> {{ group.epic.title }}{% if group.epic.archived %} <span class="pill">{{ _("archived") }}</span>{% endif %}</h2>
+    <table class="trace-table">
+      <thead><tr><th scope="col">{{ _("Requirement") }}</th><th scope="col">{{ _("Status") }}</th><th scope="col">{{ _("Test case") }}</th><th scope="col">{{ _("Test status") }}</th><th scope="col">{{ _("Steps (latest run)") }}</th><th scope="col">{{ _("Latest run") }}</th></tr></thead>
+      {% for trace in group.traces %}
+      {% set span = trace.cases | length if trace.cases else 1 %}
+      <tbody class="trace-requirement">
+        {% if trace.cases %}
+        {% for case in trace.cases %}
+        <tr>
+          {% if loop.first %}
+          <th scope="rowgroup" rowspan="{{ span }}" class="trace-req"><a class="plain" href="/ui/requirements/{{ trace.requirement.id }}"><span class="code">{{ trace.requirement.code }}</span> {{ trace.requirement.title }}</a><br><span class="muted small">{{ _("{p} priority", p=_(trace.requirement.priority | capitalize)) }}</span></th>
+          <td rowspan="{{ span }}">{{ status_pill(trace.status) }}</td>
+          {% endif %}
+          <td><a class="plain" href="/ui/test-cases/{{ case.test_case.id }}"><span class="code">{{ case.test_case.code }}</span> {{ case.test_case.title }}</a></td>
+          <td>{{ status_pill(case.status) }}</td>
+          <td>{{ step_results(case) }}</td>
+          <td>{{ latest(case) }}</td>
+        </tr>
+        {% endfor %}
+        {% else %}
+        <tr>
+          <th scope="rowgroup" class="trace-req"><a class="plain" href="/ui/requirements/{{ trace.requirement.id }}"><span class="code">{{ trace.requirement.code }}</span> {{ trace.requirement.title }}</a><br><span class="muted small">{{ _("{p} priority", p=_(trace.requirement.priority | capitalize)) }}</span></th>
+          <td>{{ status_pill(trace.status) }}</td>
+          <td colspan="4" class="trace-gap"><span class="pill">{{ _("No tests") }}</span> {{ _("Nothing proves this requirement yet.") }}</td>
+        </tr>
+        {% endif %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </section>
+  {% else %}
+  <div class="card">
+    {% if filtered %}
+    <p class="empty">{{ _("No requirement matches these filters.") }}</p>
+    {% else %}
+    <p class="empty">{{ _("No requirements yet.") }}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<section class="card table-card" id="trace-unlinked" data-live>
+  <h2>{{ _("Test cases without a requirement") }}</h2>
+  {% if unlinked %}
+  <table class="trace-table">
+    <thead><tr><th scope="col">{{ _("Test case") }}</th><th scope="col">{{ _("Test status") }}</th><th scope="col">{{ _("Steps (latest run)") }}</th><th scope="col">{{ _("Latest run") }}</th></tr></thead>
+    <tbody>
+      {% for case in unlinked %}
+      <tr>
+        <td><a class="plain" href="/ui/test-cases/{{ case.test_case.id }}"><span class="code">{{ case.test_case.code }}</span> {{ case.test_case.title }}</a></td>
+        <td>{{ status_pill(case.status) }}</td>
+        <td>{{ step_results(case) }}</td>
+        <td>{{ latest(case) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small table-note">{{ _("A test case that proves no requirement does not count for any status. Link it on its test case page.") }}</p>
+  {% else %}
+  <p class="empty">{{ _("Every test case is linked to a requirement.") }}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

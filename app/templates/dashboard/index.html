@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_pill, local_time %}
+{% block title %}{{ _("Dashboard") }}{% endblock %}
+{% block main_attributes %} data-poll{% endblock %}
+
+{# A bar split by status. SVG attributes, not inline styles, so a strict CSP allows it. #}
+{% macro stack(counts, total, label) -%}
+<svg class="stack" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="{{ _(label) }}">
+  {% if total %}
+  {% set ns = namespace(x=0) %}
+  {% for status, count in counts.items() if count %}
+  <rect class="seg seg-{{ status.value }}" x="{{ ns.x }}" y="0" width="{{ count * 100 / total }}" height="10"></rect>
+  {% set ns.x = ns.x + count * 100 / total %}
+  {% endfor %}
+  {% else %}
+  <rect class="seg" x="0" y="0" width="100" height="10"></rect>
+  {% endif %}
+</svg>
+{%- endmacro %}
+
+{% macro legend(counts) -%}
+<ul class="legend">
+  {% for status, count in counts.items() %}
+  <li><span class="dot dot-{{ status.value }}" aria-hidden="true"></span>{{ count }} {{ _(status.value | replace("_", " ")) }}</li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Dashboard") }}</h1>
+    {% if project %}
+    <p class="muted">{{ project.name }}{% if project.description %} · {{ project.description }}{% endif %}</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if not project %}
+<div class="card empty">
+  <h2>{{ _("No project yet") }}</h2>
+  <p>{{ _("Everything starts with a project.") }} <a href="/ui/projects">{{ _("Create a project") }}</a>{{ _(", then add epics, requirements and test cases.") }}</p>
+</div>
+{% else %}
+{% if project.archived %}
+<p class="notice">{{ _("This project is archived, so it is read-only.") }}</p>
+{% endif %}
+
+<section class="stat-grid" id="dash-stats" data-live aria-label="{{ _("Summary") }}">
+  <article class="card body stat">
+    <h2>{{ _("Requirements") }}</h2>
+    <p class="stat-number">{{ requirement_total }}</p>
+    <p class="stat-sub"><strong>{{ _("{p} %", p=verified_percent) }}</strong> {{ _("verified") }}</p>
+    {{ stack(requirement_counts, requirement_total, "Requirements by status") }}
+    {{ legend(requirement_counts) }}
+    <a class="stat-link" href="/ui/requirements?project_id={{ project.id }}">{{ _("All requirements →") }}</a>
+  </article>
+  <article class="card body stat">
+    <h2>{{ _("Test cases") }}</h2>
+    <p class="stat-number">{{ case_total }}</p>
+    <p class="stat-sub">{{ _("by the status of their latest run") }}</p>
+    {{ stack(case_counts, case_total, "Test cases by status") }}
+    {{ legend(case_counts) }}
+    <a class="stat-link" href="/ui/test-cases?project_id={{ project.id }}">{{ _("All test cases →") }}</a>
+  </article>
+  <article class="card body stat">
+    <h2>{{ _("Sprints") }}</h2>
+    <p class="stat-number">{{ sprint_total }}</p>
+    <p class="stat-sub">{{ _("{n} active", n=active_sprints | length) }}</p>
+    <a class="stat-link" href="/ui/sprints?project_id={{ project.id }}">{{ _("All sprints →") }}</a>
+  </article>
+</section>
+
+<section class="card body" id="dash-sprints" data-live>
+  <div class="section-head">
+    <h2>{{ _("Active sprint") }}</h2>
+    <a href="/ui/board?project_id={{ project.id }}">{{ _("Sprint board →") }}</a>
+  </div>
+  {% for item in active_sprints %}
+  {% set total = item.progress.values() | sum %}
+  <div class="sprint-progress">
+    <p><a class="plain" href="/ui/board?project_id={{ project.id }}&amp;sprint_id={{ item.sprint.id }}"><strong>{{ item.sprint.name }}</strong></a>{% if item.sprint.goal %} <span class="muted">· {{ item.sprint.goal }}</span>{% endif %}</p>
+    {% if item.sprint.start_date and item.sprint.end_date %}<p class="muted small">{{ short_date(item.sprint.start_date, year=False) }} – {{ short_date(item.sprint.end_date) }} · {{ total }} {{ _n(total, "requirement", "requirements") }}</p>{% endif %}
+    {{ stack(item.progress, total, "Sprint progress") }}
+    {{ legend(item.progress) }}
+  </div>
+  {% else %}
+  <p class="muted">{{ _("No active sprint.") }} <a href="/ui/sprints?project_id={{ project.id }}">{{ _("Start one on the Sprints page.") }}</a></p>
+  {% endfor %}
+</section>
+
+<div class="dash-columns">
+  <section class="card table-card" id="dash-attention" data-live>
+    <h2>{{ _("Needs attention") }}</h2>
+    {% if failed or untested %}
+    <table class="compact">
+      <thead><tr><th scope="col">{{ _("Requirement") }}</th><th scope="col">{{ _("Why") }}</th></tr></thead>
+      <tbody>
+        {% for row in failed %}
+        <tr>
+          <td><a class="plain" href="/ui/requirements/{{ row.requirement.id }}"><span class="code">{{ row.requirement.code }}</span> {{ row.requirement.title }}</a></td>
+          <td>{{ status_pill(row.status) }}</td>
+        </tr>
+        {% endfor %}
+        {% for row in untested %}
+        <tr>
+          <td><a class="plain" href="/ui/requirements/{{ row.requirement.id }}"><span class="code">{{ row.requirement.code }}</span> {{ row.requirement.title }}</a></td>
+          <td><span class="pill">{{ _("No tests") }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small table-note">{{ _("Failed: one of its tests failed. No tests: nothing proves it yet.") }}</p>
+    {% else %}
+    <p class="empty">{{ _("Nothing failed and every requirement has a test.") }}</p>
+    {% endif %}
+  </section>
+
+  <section class="card table-card" id="dash-runs" data-live>
+    <h2>{{ _("Recent test runs") }}</h2>
+    {% if recent_runs %}
+    <table class="compact">
+      <thead><tr><th scope="col">{{ _("Run") }}</th><th scope="col">{{ _("Test case") }}</th><th scope="col">{{ _("Who") }}</th><th scope="col">{{ _("Status") }}</th></tr></thead>
+      <tbody>
+        {% for row in recent_runs %}
+        <tr>
+          <td class="code"><a href="/ui/runs/{{ row.run.id }}">#{{ row.run.id }}</a><br><span class="muted small">{{ local_time(row.started_at) }}</span></td>
+          <td><a class="plain" href="/ui/test-cases/{{ row.test_case.id }}"><span class="code">{{ row.test_case.code }}</span> {{ row.test_case.title }}</a></td>
+          <td>{{ row.run.executed_by }}</td>
+          <td>{{ status_pill(row.status) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">{{ _("No runs yet. Start one from a test case page.") }}</p>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

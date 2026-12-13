@@ -1,43 +1,43 @@
 {% extends "base.html" %}
-{% set heading = "Edit " ~ requirement.code if requirement else "New requirement" %}
+{% set heading = _("Edit {code}", code=requirement.code) if requirement else _("New requirement") %}
 {% set list_url = "/ui/requirements" ~ ("?project_id=" ~ project.id if project else "") %}
 {% set back_url = "/ui/requirements/" ~ requirement.id if requirement else list_url %}
 {% macro criterion_row(text) %}
 <li class="criterion">
-  <input type="text" name="criterion" value="{{ text }}" maxlength="2000" aria-label="Acceptance criterion">
-  <button class="icon-button" type="button" data-action="up" aria-label="Move up">↑</button>
-  <button class="icon-button" type="button" data-action="down" aria-label="Move down">↓</button>
-  <button class="icon-button danger" type="button" data-action="remove" aria-label="Remove criterion">×</button>
+  <input type="text" name="criterion" value="{{ text }}" maxlength="2000" aria-label="{{ _("Acceptance criterion") }}">
+  <button class="icon-button" type="button" data-action="up" aria-label="{{ _("Move up") }}">↑</button>
+  <button class="icon-button" type="button" data-action="down" aria-label="{{ _("Move down") }}">↓</button>
+  <button class="icon-button danger" type="button" data-action="remove" aria-label="{{ _("Remove criterion") }}">×</button>
 </li>
 {% endmacro %}
 {% block title %}{{ heading }}{% endblock %}
 {% block scripts %}<script src="/static/requirement-form.js?v={{ static_version }}" defer></script>{% endblock %}
 {% block content %}
 <div>
-  <a class="back" href="{{ back_url }}">← {{ requirement.code if requirement else "Requirements" }}</a>
+  <a class="back" href="{{ back_url }}">← {{ requirement.code if requirement else _("Requirements") }}</a>
   <h1>{{ heading }}</h1>
-  {% if not requirement %}<p class="muted">The code (REQ-…) is given when you save.</p>{% endif %}
+  {% if not requirement %}<p class="muted">{{ _("The code (REQ-…) is given when you save.") }}</p>{% endif %}
 </div>
 {% if not project %}
-<p class="notice">There is no project yet. Create a project first.</p>
+<p class="notice">{{ _("There is no project yet. Create a project first.") }}</p>
 {% elif read_only %}
-<p class="notice">This {{ "requirement" if requirement else "project" }} is archived, so it is read-only.</p>
+<p class="notice">{{ _("This requirement is archived, so it is read-only." if requirement else "This project is archived, so it is read-only.") }}</p>
 {% elif not epics %}
-<p class="notice">This project has no open epic yet. Create an epic before you add requirements.</p>
+<p class="notice">{{ _("This project has no open epic yet. Create an epic before you add requirements.") }}</p>
 {% else %}
-<noscript><p class="notice">Saving needs JavaScript.</p></noscript>
+<noscript><p class="notice">{{ _("Saving needs JavaScript.") }}</p></noscript>
 <form class="card form" id="requirement-form" data-url="/requirements{% if requirement %}/{{ requirement.id }}{% endif %}" data-method="{{ 'PATCH' if requirement else 'POST' }}">
   <p class="error" id="form-error" role="alert" hidden></p>
-  <label class="field">Title
+  <label class="field">{{ _("Title") }}
     <input type="text" name="title" value="{{ requirement.title if requirement }}" maxlength="200" required>
   </label>
   {# A browser drops the first line break after <textarea>, so this one is not text. #}
-  <label class="field">Description
+  <label class="field">{{ _("Description") }}
     <textarea name="description" rows="3">
 {{ requirement.description if requirement }}</textarea>
   </label>
   <div class="field-row">
-    <label class="field">Epic
+    <label class="field">{{ _("Epic") }}
       <select name="epic_id" required>
         {% for epic in epics %}
         <option value="{{ epic.id }}"{% if requirement and epic.id == requirement.epic_id %} selected{% endif %}>{{ epic.title }}</option>
@@ -45,25 +45,25 @@
       </select>
     </label>
     <fieldset>
-      <legend>Priority</legend>
+      <legend>{{ _("Priority") }}</legend>
       <div class="choices">
         {% for p in priorities %}
-        <label class="choice"><input type="radio" name="priority" value="{{ p.value }}"{% if p.value == (requirement.priority if requirement else "medium") %} checked{% endif %}> {{ p.value | capitalize }}</label>
+        <label class="choice"><input type="radio" name="priority" value="{{ p.value }}"{% if p.value == (requirement.priority if requirement else "medium") %} checked{% endif %}> {{ _(p.value | capitalize) }}</label>
         {% endfor %}
       </div>
     </fieldset>
   </div>
   <fieldset>
-    <legend>Acceptance criteria <span class="muted">(at least one)</span></legend>
+    <legend>{{ _("Acceptance criteria") }} <span class="muted">{{ _("(at least one)") }}</span></legend>
     <ol class="criteria" id="criteria">
       {% if requirement %}{% for c in requirement.acceptance_criteria %}{{ criterion_row(c.text) }}{% endfor %}{% else %}{{ criterion_row("") }}{% endif %}
     </ol>
     <template id="criterion-template">{{ criterion_row("") }}</template>
-    <button class="button dashed" type="button" id="add-criterion">+ Add criterion</button>
+    <button class="button dashed" type="button" id="add-criterion">{{ _("+ Add criterion") }}</button>
   </fieldset>
   <div class="form-actions">
-    <a class="button" href="{{ back_url }}">Cancel</a>
-    <button class="button primary" type="submit">Save requirement</button>
+    <a class="button" href="{{ back_url }}">{{ _("Cancel") }}</a>
+    <button class="button primary" type="submit">{{ _("Save requirement") }}</button>
   </div>
 </form>
 {% endif %}

@@ -21,6 +21,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import i18n
 from app.models import Project
 
 APP_DIR = Path(__file__).resolve().parent.parent
@@ -28,12 +29,14 @@ STATIC_DIR = APP_DIR / "static"
 
 # (key, label, path). A block without pages yet has the path None.
 MENU: list[tuple[str, str, str | None]] = [
+    ("dashboard", "Dashboard", "/ui/dashboard"),
     ("projects", "Projects & epics", "/ui/projects"),
     ("requirements", "Requirements", "/ui/requirements"),
     ("test-cases", "Test cases", "/ui/test-cases"),
     ("runs", "Test runs", "/ui/runs"),
     ("sprints", "Sprints", "/ui/sprints"),
     ("board", "Sprint board", "/ui/board"),
+    ("traceability", "Traceability", "/ui/traceability"),
 ]
 
 
@@ -48,6 +51,10 @@ def _static_version() -> str:
 templates = Jinja2Templates(directory=APP_DIR / "templates")
 templates.env.globals["menu"] = MENU
 templates.env.globals["static_version"] = _static_version()
+templates.env.globals["_"] = i18n.gettext
+templates.env.globals["_n"] = i18n.ngettext
+templates.env.globals["short_date"] = i18n.short_date
+templates.env.globals["languages"] = i18n.LANGUAGES
 
 
 def pick_project(db: Session, project_id: int | None) -> Project | None:
@@ -79,13 +86,25 @@ def render(
     )
     if project is not None and project not in projects:
         projects.append(project)  # an archived project that is being viewed
-    return templates.TemplateResponse(
-        request,
-        template,
-        {"section": section, "project": project, "projects": projects, **context},
-        status_code=status_code,
-        headers={"Cache-Control": "no-store"},
-    )
+    lang = i18n.pick(request.cookies.get(i18n.COOKIE))
+    # The page is rendered right here, so the language is set only while it renders.
+    token = i18n.current.set(lang)
+    try:
+        return templates.TemplateResponse(
+            request,
+            template,
+            {
+                "section": section,
+                "project": project,
+                "projects": projects,
+                "lang": lang,
+                **context,
+            },
+            status_code=status_code,
+            headers={"Cache-Control": "no-store"},
+        )
+    finally:
+        i18n.current.reset(token)
 
 
 def parse_int(value: str) -> int | None:

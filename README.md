@@ -56,10 +56,24 @@ Interactive documentation: `/docs` (Swagger UI).
 | 4. Sprints (FR-14 … FR-17) | `POST /sprints`, `GET /sprints`, `GET /sprints/{sprint_id}`, `PUT` / `DELETE /sprints/{sprint_id}/requirements/{requirement_id}`, `PATCH /sprints/{sprint_id}/state`, `/ui/sprints`, `/ui/sprints/{sprint_id}` | API and pages done |
 | 5. Execution & live status (FR-18 … FR-24) | `POST /runs`, `GET /runs`, `GET /runs/{run_id}`, `PUT /runs/{run_id}/results/{step_id}`, `GET /sprints/{sprint_id}/board`, `/ui/board`, `/ui/runs`, `/ui/runs/{id}` | FR-18 … FR-24 JSON API and pages done |
 
-The site (`/`) opens the HTML pages at `/ui` (the shared layout, the project and epic pages at `/ui/projects`,
+The site (`/`) opens the **dashboard** at `/ui/dashboard`: counts and status bars of the requirements and test cases,
+the progress of the active sprint, the requirements that need attention (failed, or without any test) and the
+latest runs of the chosen project. The project is chosen at the top of the sidebar; choosing another one keeps the
+current page. The layout is centred and at most 1440 px wide.
+Other pages: the project and epic pages at `/ui/projects`,
 the requirement pages at `/ui/requirements`, the test case pages at `/ui/test-cases`, the sprint pages at `/ui/sprints`,
-the sprint board at `/ui/board`, the test runs list at `/ui/runs` and run pages at `/ui/runs/{id}`). They read from the database and save through the JSON API above.
+the sprint board at `/ui/board`, the test runs list at `/ui/runs`, run pages at `/ui/runs/{id}` and the traceability
+page at `/ui/traceability`. They read from the database and save through the JSON API above.
+The **traceability page** shows the chain of the course slides, epic → requirement → test case → step → result:
+per epic, every requirement with its status and linked test cases, and for each test case the result of every step
+in its latest run. It also shows the gaps: requirements without tests (with a filter) and test cases without a
+requirement, and the share of requirements that have tests.
 Open pages update themselves every 3 seconds when a test result changes (FR-23).
+
+**Language.** The pages are in English by default; the EN / TR switch at the top right shows them in Turkish.
+The choice is kept in a `lang` cookie in the browser (the server keeps no state). Only the interface is
+translated, never what users write. Texts live in `app/i18n.py` (Python and templates) and in `app/static/app.js`
+(script messages and API errors); a test fails when a template text has no Turkish translation.
 
 Requirements API rules:
 
@@ -202,19 +216,23 @@ VibeHub builds the image from `main`. A merge does not deploy by itself; for a r
 main.py                    FastAPI app: startup, health probes, routers
 app/
   config.py                settings from environment variables
+  i18n.py                  interface language: English (default) and Turkish texts
   db.py                    database engine, session per request, table creation
   models.py                tables: project, epic, requirement, test case, step, sprint, run, result
   status.py                status rules (pure functions)
   tracking.py              current status of stored objects (uses status.py)
   routers/requirements.py  /requirements API
   routers/test_cases.py    /test-cases API
-  ui/common.py             shared by all HTML pages: layout, menu, project selector
+  ui/common.py             shared by all HTML pages: layout, menu, project switcher
+  ui/language.py           EN / TR switch (/ui/language/{code})
+  ui/dashboard.py          dashboard, the first page (/ui/dashboard)
   ui/projects.py           project and epic pages (/ui/projects)
   ui/requirements.py       requirement pages (/ui/requirements)
   ui/test_cases.py         test case pages (/ui/test-cases)
   ui/sprints.py            sprint pages (/ui/sprints)
   ui/board.py              sprint board (/ui/board)
   ui/runs.py               test runs list and run pages (/ui/runs, /ui/runs/{id})
+  ui/traceability.py       traceability page (/ui/traceability)
   templates/               Jinja2 templates (base.html is the shared layout)
   static/                  CSS and JavaScript, no framework
 tests/                     pytest tests (status rules, models, API)

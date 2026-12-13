@@ -1,64 +1,64 @@
 {% extends "base.html" %}
 {% from "macros.html" import status_pill, local_time %}
-{% block title %}Test runs{% endblock %}
+{% block title %}{{ _("Test runs") }}{% endblock %}
 {% block main_attributes %} data-poll{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>Test runs</h1>
+    <h1>{{ _("Test runs") }}</h1>
     {% if project %}
-    <p class="muted" id="summary" data-live>{{ rows | length }} run{{ "" if rows | length == 1 else "s" }}{% for status, count in counts.items() %} · {{ count }} {{ status.value | replace("_", " ") }}{% endfor %}</p>
+    <p class="muted" id="summary" data-live>{{ rows | length }} {{ _n(rows | length, "run", "runs") }}{% for status, count in counts.items() %} · {{ count }} {{ _(status.value | replace("_", " ")) }}{% endfor %}</p>
     {% endif %}
   </div>
 </div>
 
 {% if not project %}
 <div class="card empty">
-  <h2>No project yet</h2>
-  <p>Test runs belong to a project. Create a project first.</p>
+  <h2>{{ _("No project yet") }}</h2>
+  <p>{{ _("Test runs belong to a project. Create a project first.") }}</p>
 </div>
 {% else %}
 {% if project.archived %}
-<p class="notice">This project is archived, so its test runs are read-only.</p>
+<p class="notice">{{ _("This project is archived, so its test runs are read-only.") }}</p>
 {% endif %}
-<p class="muted small">A run is started from a test case page. Its status comes from its own step results.</p>
+<p class="muted small">{{ _("A run is started from a test case page. Its status comes from its own step results.") }}</p>
 
 <form class="card filters" method="get" action="/ui/runs">
   <input type="hidden" name="project_id" value="{{ project.id }}">
-  <input type="search" name="q" value="{{ filters.q }}" maxlength="200" aria-label="Search" placeholder="Search who ran it, test case code or title">
-  <select name="sprint_id" aria-label="Sprint" data-autosubmit>
-    <option value="">All sprints</option>
+  <input type="search" name="q" value="{{ filters.q }}" maxlength="200" aria-label="{{ _("Search") }}" placeholder="{{ _("Search who ran it, test case code or title") }}">
+  <select name="sprint_id" aria-label="{{ _("Sprint") }}" data-autosubmit>
+    <option value="">{{ _("All sprints") }}</option>
     {% for s in sprints %}
     <option value="{{ s.id }}"{% if s.id == filters.sprint_id %} selected{% endif %}>{{ s.name | truncate(50) }}</option>
     {% endfor %}
   </select>
-  <select name="test_case_id" aria-label="Test case" data-autosubmit>
-    <option value="">All test cases</option>
+  <select name="test_case_id" aria-label="{{ _("Test case") }}" data-autosubmit>
+    <option value="">{{ _("All test cases") }}</option>
     {% for tc in test_cases %}
     <option value="{{ tc.id }}"{% if tc.id == filters.test_case_id %} selected{% endif %}>{{ tc.code }} {{ tc.title | truncate(50) }}</option>
     {% endfor %}
   </select>
-  <select name="status" aria-label="Status" data-autosubmit>
-    <option value="">All statuses</option>
+  <select name="status" aria-label="{{ _("Status") }}" data-autosubmit>
+    <option value="">{{ _("All statuses") }}</option>
     {% for s in statuses %}
-    <option value="{{ s.value }}"{% if s == filters.status %} selected{% endif %}>{{ s.value | replace("_", " ") | capitalize }}</option>
+    <option value="{{ s.value }}"{% if s == filters.status %} selected{% endif %}>{{ _(s.value | replace("_", " ") | capitalize) }}</option>
     {% endfor %}
   </select>
-  <button class="button" type="submit">Search</button>
-  {% if filtered %}<a href="/ui/runs?project_id={{ project.id }}">Clear</a>{% endif %}
+  <button class="button" type="submit">{{ _("Search") }}</button>
+  {% if filtered %}<a href="/ui/runs?project_id={{ project.id }}">{{ _("Clear") }}</a>{% endif %}
 </form>
 
 <div class="card table-card" id="run-rows" data-live>
   {% if rows %}
   <table>
-    <thead><tr><th scope="col">Run</th><th scope="col">Started</th><th scope="col">Test case</th><th scope="col">Requirements</th><th scope="col">Sprint</th><th scope="col">Who</th><th scope="col">Status</th></tr></thead>
+    <thead><tr><th scope="col">{{ _("Run") }}</th><th scope="col">{{ _("Started") }}</th><th scope="col">{{ _("Test case") }}</th><th scope="col">{{ _("Requirements") }}</th><th scope="col">{{ _("Sprint") }}</th><th scope="col">{{ _("Who") }}</th><th scope="col">{{ _("Status") }}</th></tr></thead>
     <tbody>
       {% for row in rows %}
       <tr>
-        <td class="code"><a href="/ui/runs/{{ row.run.id }}">Run #{{ row.run.id }}</a></td>
+        <td class="code"><a href="/ui/runs/{{ row.run.id }}">{{ _("Run #{id}", id=row.run.id) }}</a></td>
         <td class="muted">{{ local_time(row.started_at) }}</td>
         <td><a class="plain" href="/ui/test-cases/{{ row.test_case.id }}"><span class="code">{{ row.test_case.code }}</span> {{ row.test_case.title }}</a></td>
-        <td class="muted">{{ row.test_case.requirements | map(attribute="code") | sort | join(", ") or "None" }}</td>
+        <td class="muted">{{ row.test_case.requirements | map(attribute="code") | sort | join(", ") or _("None") }}</td>
         <td class="muted">{{ row.sprint.name if row.sprint else "—" }}</td>
         <td>{{ row.run.executed_by }}</td>
         <td>{{ status_pill(row.status) }}</td>
@@ -67,9 +67,9 @@
     </tbody>
   </table>
   {% elif filtered %}
-  <p class="empty">No run matches these filters.</p>
+  <p class="empty">{{ _("No run matches these filters.") }}</p>
   {% else %}
-  <p class="empty">No runs yet. Start one from a test case page.</p>
+  <p class="empty">{{ _("No runs yet. Start one from a test case page.") }}</p>
   {% endif %}
 </div>
 {% endif %}

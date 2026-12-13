@@ -38,8 +38,8 @@ function openStepForm(row) {
     }
   }
   const number = row && row.cells[0].textContent;
-  document.getElementById("step-heading").textContent = row ? `Edit step ${number}` : "Add a step";
-  document.getElementById("step-save").textContent = row ? "Save step" : "Add step";
+  document.getElementById("step-heading").textContent = row ? t("Edit step {n}", { n: number }) : t("Add a step");
+  document.getElementById("step-save").textContent = row ? t("Save step") : t("Add step");
   document.getElementById("step-cancel").hidden = !row;
   stepForm.elements.action.focus();
 }
@@ -57,7 +57,7 @@ async function moveStep(row, action) {
 }
 
 async function removeStep(row) {
-  if (!window.confirm(`Delete step ${row.cells[0].textContent}?`)) return;
+  if (!window.confirm(t("Delete step {n}?", { n: row.cells[0].textContent }))) return;
   const id = row.dataset.step;
   if ((await change("DELETE", `/steps/${id}`)) && editedStep === id) openStepForm(null);
 }

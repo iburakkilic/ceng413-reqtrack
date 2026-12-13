@@ -4,7 +4,7 @@
 {% block scripts %}<script src="/static/sprints.js?v={{ static_version }}" defer></script>{% endblock %}
 {% block main_attributes %} data-poll{% endblock %}
 {% block content %}
-<p><a href="/ui/sprints?project_id={{ project.id }}">← Sprints</a></p>
+<p><a href="/ui/sprints?project_id={{ project.id }}">{{ _("← Sprints") }}</a></p>
 <div class="page-head">
   <div>
     <h1>{{ sprint.name }}</h1>
@@ -14,45 +14,45 @@
 {% if sprint.goal %}<p>{{ sprint.goal }}</p>{% endif %}
 <p id="form-error" class="error" role="alert" hidden></p>
 <div id="sprint-state" data-live>
-  <p><strong>{{ sprint.state.value | capitalize }}</strong>{% for status, count in sprint.progress.items() %} · {{ count }} {{ status.value }}{% endfor %}</p>
+  <p><strong>{{ _(sprint.state.value | capitalize) }}</strong>{% for status, count in sprint.progress.items() %} · {{ count }} {{ _(status.value) }}{% endfor %}</p>
   {% if read_only %}
-  <p class="notice">This sprint is read-only.</p>
+  <p class="notice">{{ _("This sprint is read-only.") }}</p>
   {% else %}
-  <button type="button" class="button primary" data-sprint-state="{{ sprint.id }}" data-next-state="{{ 'active' if sprint.state.value == 'planned' else 'closed' }}">{{ 'Start sprint' if sprint.state.value == 'planned' else 'Close sprint' }}</button>
+  <button type="button" class="button primary" data-sprint-state="{{ sprint.id }}" data-next-state="{{ 'active' if sprint.state.value == 'planned' else 'closed' }}">{{ _('Start sprint' if sprint.state.value == 'planned' else 'Close sprint') }}</button>
   {% endif %}
 </div>
-<h2>Requirements</h2>
+<h2>{{ _("Requirements") }}</h2>
 <div class="card table-card" id="sprint-requirements" data-live>
   {% if rows %}
   <table>
-    <thead><tr><th scope="col">Requirement</th><th scope="col">Status</th>{% if not read_only %}<th scope="col">Actions</th>{% endif %}</tr></thead>
+    <thead><tr><th scope="col">{{ _("Requirement") }}</th><th scope="col">{{ _("Status") }}</th>{% if not read_only %}<th scope="col">{{ _("Actions") }}</th>{% endif %}</tr></thead>
     <tbody>
       {% for requirement, status in rows %}
       <tr>
         <td><a href="/ui/requirements/{{ requirement.id }}">{{ requirement.code }} · {{ requirement.title }}</a></td>
         <td>{{ status_pill(status) }}</td>
         {% if not read_only %}
-        <td><button type="button" class="button" data-delete="/sprints/{{ sprint.id }}/requirements/{{ requirement.id }}" data-confirm="Remove this requirement from the sprint?" data-next="/ui/sprints/{{ sprint.id }}">Remove</button></td>
+        <td><button type="button" class="button" data-delete="/sprints/{{ sprint.id }}/requirements/{{ requirement.id }}" data-confirm="{{ _("Remove this requirement from the sprint?") }}" data-next="/ui/sprints/{{ sprint.id }}">{{ _("Remove") }}</button></td>
         {% endif %}
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p class="empty">No requirements in this sprint.</p>
+  <p class="empty">{{ _("No requirements in this sprint.") }}</p>
   {% endif %}
 </div>
 <div id="sprint-assignment" data-live>
   {% if not read_only and available %}
   <form class="card filters" data-sprint-add="{{ sprint.id }}">
-    <label for="sprint-requirement">Add requirement</label>
+    <label for="sprint-requirement">{{ _("Add requirement") }}</label>
     <select id="sprint-requirement" name="requirement_id" required>
-      <option value="">Choose a requirement</option>
+      <option value="">{{ _("Choose a requirement") }}</option>
       {% for requirement in available %}
       <option value="{{ requirement.id }}">{{ requirement.code }} · {{ requirement.title }}</option>
       {% endfor %}
     </select>
-    <button class="button primary" type="submit">Add</button>
+    <button class="button primary" type="submit">{{ _("Add") }}</button>
   </form>
   {% endif %}
 </div>
