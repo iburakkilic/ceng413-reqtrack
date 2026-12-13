@@ -6,69 +6,69 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <a class="back" href="/ui/test-cases?project_id={{ test_case.project_id }}">← Test cases</a>
+    <a class="back" href="/ui/test-cases?project_id={{ test_case.project_id }}">{{ _("← Test cases") }}</a>
     <div class="title-line">
       <span class="code-label">{{ test_case.code }}</span>
       <h1 id="title" data-live>{{ test_case.title }}</h1>
       <span id="status" data-live aria-live="polite">{{ status_pill(status) }}</span>
     </div>
-    <p class="muted small">The status comes from the latest run.</p>
+    <p class="muted small">{{ _("The status comes from the latest run.") }}</p>
   </div>
   {% if not read_only %}
   <div class="actions">
-    <a class="button" href="/ui/test-cases/{{ test_case.id }}/edit">Edit</a>
-    <button class="button" type="button" id="copy">Copy</button>
-    <button class="button danger" type="button" data-delete="/test-cases/{{ test_case.id }}" data-confirm="Delete {{ test_case.code }}? This cannot be undone." data-next="/ui/test-cases?project_id={{ test_case.project_id }}">Delete</button>
+    <a class="button" href="/ui/test-cases/{{ test_case.id }}/edit">{{ _("Edit") }}</a>
+    <button class="button" type="button" id="copy">{{ _("Copy") }}</button>
+    <button class="button danger" type="button" data-delete="/test-cases/{{ test_case.id }}" data-confirm="{{ _("Delete {code}? This cannot be undone.", code=test_case.code) }}" data-next="/ui/test-cases?project_id={{ test_case.project_id }}">{{ _("Delete") }}</button>
   </div>
   {% endif %}
 </div>
 <p class="error" id="form-error" role="alert" hidden></p>
-{% if read_only %}<p class="notice">This project is archived, so its test cases are read-only.</p>{% endif %}
+{% if read_only %}<p class="notice">{{ _("This project is archived, so its test cases are read-only.") }}</p>{% endif %}
 
 <div class="columns">
   <section class="card body" id="text" data-live>
-    <h2>Preconditions</h2>
-    <p class="pre">{{ test_case.preconditions or "No preconditions." }}</p>
+    <h2>{{ _("Preconditions") }}</h2>
+    <p class="pre">{{ test_case.preconditions or _("No preconditions.") }}</p>
   </section>
   <aside class="card body" id="facts" data-live>
     <dl>
-      <div><dt>Steps</dt><dd>{{ test_case.steps | length }}</dd></div>
-      <div><dt>Runs</dt><dd>{{ test_case.runs | length }}</dd></div>
-      <div><dt>Last run</dt><dd>{% if run %}{{ local_time(run_at) }}{% else %}Never{% endif %}</dd></div>
-      <div><dt>Run by</dt><dd>{{ run.executed_by if run and run.executed_by else "–" }}</dd></div>
+      <div><dt>{{ _("Steps") }}</dt><dd>{{ test_case.steps | length }}</dd></div>
+      <div><dt>{{ _("Runs") }}</dt><dd>{{ test_case.runs | length }}</dd></div>
+      <div><dt>{{ _("Last run") }}</dt><dd>{% if run %}{{ local_time(run_at) }}{% else %}{{ _("Never") }}{% endif %}</dd></div>
+      <div><dt>{{ _("Run by") }}</dt><dd>{{ run.executed_by if run and run.executed_by else "–" }}</dd></div>
     </dl>
   </aside>
 </div>
 
 {% if not read_only and test_case.steps %}
 <section class="card body start-run-card">
-  <h2>Start run</h2>
+  <h2>{{ _("Start run") }}</h2>
   <form id="start-run-form" data-test-case-id="{{ test_case.id }}">
     <div class="field-row">
-      <label class="field" for="run-executed-by">Your name
+      <label class="field" for="run-executed-by">{{ _("Your name") }}
         <input id="run-executed-by" name="executed_by" maxlength="200" required autocomplete="name">
       </label>
-      <label class="field" for="run-sprint">Sprint (optional)
+      <label class="field" for="run-sprint">{{ _("Sprint (optional)") }}
         <select id="run-sprint" name="sprint_id">
-          <option value="">No sprint</option>
+          <option value="">{{ _("No sprint") }}</option>
           {% for sprint in run_sprints %}
-          <option value="{{ sprint.id }}">{{ sprint.name }} · {{ sprint.state | capitalize }}</option>
+          <option value="{{ sprint.id }}">{{ sprint.name }} · {{ _(sprint.state | capitalize) }}</option>
           {% endfor %}
         </select>
       </label>
     </div>
-    <div class="form-actions"><button class="button primary" type="submit">Start run</button></div>
+    <div class="form-actions"><button class="button primary" type="submit">{{ _("Start run") }}</button></div>
   </form>
 </section>
 {% endif %}
 
 {# The step form is outside the live part, so an update never removes text being typed. #}
 <section class="card table-card">
-  <h2>Steps</h2>
+  <h2>{{ _("Steps") }}</h2>
   <div id="steps" data-live>
     {% if test_case.steps %}
     <table>
-      <thead><tr><th scope="col">#</th><th scope="col">Action</th><th scope="col">Expected result</th>{% if not read_only %}<th scope="col"><span class="muted">Change</span></th>{% endif %}</tr></thead>
+      <thead><tr><th scope="col">#</th><th scope="col">{{ _("Action") }}</th><th scope="col">{{ _("Expected result") }}</th>{% if not read_only %}<th scope="col"><span class="muted">{{ _("Change") }}</span></th>{% endif %}</tr></thead>
       <tbody>
         {% for step in test_case.steps %}
         <tr data-step="{{ step.id }}">
@@ -78,10 +78,10 @@
           {% if not read_only %}
           <td>
             <div class="row-actions">
-              <button class="icon-button" type="button" data-action="up" aria-label="Move step {{ step.position }} up"{% if loop.first %} disabled{% endif %}>↑</button>
-              <button class="icon-button" type="button" data-action="down" aria-label="Move step {{ step.position }} down"{% if loop.last %} disabled{% endif %}>↓</button>
-              <button class="icon-button" type="button" data-action="edit" aria-label="Edit step {{ step.position }}">✎</button>
-              <button class="icon-button danger" type="button" data-action="remove" aria-label="Delete step {{ step.position }}">×</button>
+              <button class="icon-button" type="button" data-action="up" aria-label="{{ _("Move step {n} up", n=step.position) }}"{% if loop.first %} disabled{% endif %}>↑</button>
+              <button class="icon-button" type="button" data-action="down" aria-label="{{ _("Move step {n} down", n=step.position) }}"{% if loop.last %} disabled{% endif %}>↓</button>
+              <button class="icon-button" type="button" data-action="edit" aria-label="{{ _("Edit step {n}", n=step.position) }}">✎</button>
+              <button class="icon-button danger" type="button" data-action="remove" aria-label="{{ _("Delete step {n}", n=step.position) }}">×</button>
             </div>
           </td>
           {% endif %}
@@ -90,33 +90,33 @@
       </tbody>
     </table>
     {% else %}
-    <p class="empty">No steps yet.</p>
+    <p class="empty">{{ _("No steps yet.") }}</p>
     {% endif %}
   </div>
   {% if not read_only %}
   <form class="step-form" id="step-form" data-url="/test-cases/{{ test_case.id }}">
-    <h3 id="step-heading">Add a step</h3>
+    <h3 id="step-heading">{{ _("Add a step") }}</h3>
     <div class="field-row">
-      <label class="field">Action
+      <label class="field">{{ _("Action") }}
         <textarea name="action" rows="2" maxlength="5000" required></textarea>
       </label>
-      <label class="field">Expected result
+      <label class="field">{{ _("Expected result") }}
         <textarea name="expected_result" rows="2" maxlength="5000"></textarea>
       </label>
     </div>
     <div class="actions">
-      <button class="button primary" type="submit" id="step-save">Add step</button>
-      <button class="button" type="button" id="step-cancel" hidden>Cancel</button>
+      <button class="button primary" type="submit" id="step-save">{{ _("Add step") }}</button>
+      <button class="button" type="button" id="step-cancel" hidden>{{ _("Cancel") }}</button>
     </div>
   </form>
   {% endif %}
 </section>
 
 <section class="card table-card run-history" id="run-history" data-live>
-  <h2>Run history</h2>
+  <h2>{{ _("Run history") }}</h2>
   {% if run_history %}
   <table>
-    <thead><tr><th scope="col">Started</th><th scope="col">Who</th><th scope="col">Sprint</th><th scope="col">Status</th><th scope="col">Run</th></tr></thead>
+    <thead><tr><th scope="col">{{ _("Started") }}</th><th scope="col">{{ _("Who") }}</th><th scope="col">{{ _("Sprint") }}</th><th scope="col">{{ _("Status") }}</th><th scope="col">{{ _("Run") }}</th></tr></thead>
     <tbody>
       {% for row in run_history %}
       <tr>
@@ -124,50 +124,50 @@
         <td>{{ row.run.executed_by }}</td>
         <td>{{ row.sprint.name if row.sprint else "—" }}</td>
         <td>{{ status_pill(row.status) }}</td>
-        <td><a href="/ui/runs/{{ row.run.id }}">Run #{{ row.run.id }}</a></td>
+        <td><a href="/ui/runs/{{ row.run.id }}">{{ _("Run #{id}", id=row.run.id) }}</a></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p class="empty">No runs yet</p>
+  <p class="empty">{{ _("No runs yet") }}</p>
   {% endif %}
 </section>
 
 <section class="card table-card">
-  <h2>Linked requirements</h2>
+  <h2>{{ _("Linked requirements") }}</h2>
   <div id="requirements" data-live>
     {% if linked %}
     <table>
-      <thead><tr><th scope="col">Code</th><th scope="col">Title</th>{% if not read_only %}<th scope="col"><span class="muted">Change</span></th>{% endif %}</tr></thead>
+      <thead><tr><th scope="col">{{ _("Code") }}</th><th scope="col">{{ _("Title") }}</th>{% if not read_only %}<th scope="col"><span class="muted">{{ _("Change") }}</span></th>{% endif %}</tr></thead>
       <tbody>
         {% for r in linked %}
         <tr>
           <td class="code"><a href="/ui/requirements/{{ r.id }}">{{ r.code }}</a></td>
-          <td>{{ r.title }}{% if r.epic.archived %} <small class="muted">archived</small>{% endif %}</td>
+          <td>{{ r.title }}{% if r.epic.archived %} <small class="muted">{{ _("archived") }}</small>{% endif %}</td>
           {% if not read_only %}
-          <td><div class="row-actions">{% if not r.epic.archived %}<button class="button" type="button" data-unlink="{{ r.id }}" aria-label="Unlink {{ r.code }}">Unlink</button>{% endif %}</div></td>
+          <td><div class="row-actions">{% if not r.epic.archived %}<button class="button" type="button" data-unlink="{{ r.id }}" aria-label="Unlink {{ r.code }}">{{ _("Unlink") }}</button>{% endif %}</div></td>
           {% endif %}
         </tr>
         {% endfor %}
       </tbody>
     </table>
     {% else %}
-    <p class="empty">No requirement is linked, so this test does not verify anything yet.</p>
+    <p class="empty">{{ _("No requirement is linked, so this test does not verify anything yet.") }}</p>
     {% endif %}
   </div>
   {% if not read_only %}
   <form class="filters" id="link-form" data-live>
     {% if linkable %}
-    <select name="requirement" aria-label="Requirement to link" required>
-      <option value="">Choose a requirement</option>
+    <select name="requirement" aria-label="{{ _("Requirement to link") }}" required>
+      <option value="">{{ _("Choose a requirement") }}</option>
       {% for r in linkable %}
       <option value="{{ r.id }}">{{ r.code }} {{ r.title | truncate(80) }}</option>
       {% endfor %}
     </select>
-    <button class="button" type="submit">Link</button>
+    <button class="button" type="submit">{{ _("Link") }}</button>
     {% else %}
-    <span class="muted small">There is no other open requirement to link.</span>
+    <span class="muted small">{{ _("There is no other open requirement to link.") }}</span>
     {% endif %}
   </form>
   {% endif %}

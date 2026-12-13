@@ -70,6 +70,11 @@ in its latest run. It also shows the gaps: requirements without tests (with a fi
 requirement, and the share of requirements that have tests.
 Open pages update themselves every 3 seconds when a test result changes (FR-23).
 
+**Language.** The pages are in English by default; the EN / TR switch at the top right shows them in Turkish.
+The choice is kept in a `lang` cookie in the browser (the server keeps no state). Only the interface is
+translated, never what users write. Texts live in `app/i18n.py` (Python and templates) and in `app/static/app.js`
+(script messages and API errors); a test fails when a template text has no Turkish translation.
+
 Requirements API rules:
 
 - A requirement needs a title and at least one acceptance criterion. Codes are
@@ -211,6 +216,7 @@ VibeHub builds the image from `main`. A merge does not deploy by itself; for a r
 main.py                    FastAPI app: startup, health probes, routers
 app/
   config.py                settings from environment variables
+  i18n.py                  interface language: English (default) and Turkish texts
   db.py                    database engine, session per request, table creation
   models.py                tables: project, epic, requirement, test case, step, sprint, run, result
   status.py                status rules (pure functions)
@@ -218,6 +224,7 @@ app/
   routers/requirements.py  /requirements API
   routers/test_cases.py    /test-cases API
   ui/common.py             shared by all HTML pages: layout, menu, project switcher
+  ui/language.py           EN / TR switch (/ui/language/{code})
   ui/dashboard.py          dashboard, the first page (/ui/dashboard)
   ui/projects.py           project and epic pages (/ui/projects)
   ui/requirements.py       requirement pages (/ui/requirements)

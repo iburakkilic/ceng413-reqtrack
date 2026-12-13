@@ -1,46 +1,46 @@
 {% extends "base.html" %}
-{% set heading = "Edit " ~ test_case.code if test_case else "New test case" %}
+{% set heading = _("Edit {code}", code=test_case.code) if test_case else _("New test case") %}
 {% set list_url = "/ui/test-cases" ~ ("?project_id=" ~ project.id if project else "") %}
 {% set back_url = "/ui/test-cases/" ~ test_case.id if test_case else list_url %}
 {% block title %}{{ heading }}{% endblock %}
 {% block scripts %}<script src="/static/test-case-form.js?v={{ static_version }}" defer></script>{% endblock %}
 {% block content %}
 <div>
-  <a class="back" href="{{ back_url }}">← {{ test_case.code if test_case else "Test cases" }}</a>
+  <a class="back" href="{{ back_url }}">← {{ test_case.code if test_case else _("Test cases") }}</a>
   <h1>{{ heading }}</h1>
-  {% if not test_case %}<p class="muted">The code (TC-…) is given when you save. You add the steps on the next page.</p>{% endif %}
+  {% if not test_case %}<p class="muted">{{ _("The code (TC-…) is given when you save. You add the steps on the next page.") }}</p>{% endif %}
 </div>
 {% if not project %}
-<p class="notice">There is no project yet. Create a project first.</p>
+<p class="notice">{{ _("There is no project yet. Create a project first.") }}</p>
 {% elif read_only %}
-<p class="notice">This project is archived, so its test cases are read-only.</p>
+<p class="notice">{{ _("This project is archived, so its test cases are read-only.") }}</p>
 {% else %}
-<noscript><p class="notice">Saving needs JavaScript.</p></noscript>
+<noscript><p class="notice">{{ _("Saving needs JavaScript.") }}</p></noscript>
 <form class="card form" id="test-case-form" data-project="{{ project.id }}" data-url="/test-cases{% if test_case %}/{{ test_case.id }}{% endif %}" data-method="{{ 'PATCH' if test_case else 'POST' }}">
   <p class="error" id="form-error" role="alert" hidden></p>
-  <label class="field">Title
+  <label class="field">{{ _("Title") }}
     <input type="text" name="title" value="{{ test_case.title if test_case }}" maxlength="200" required>
   </label>
   {# A browser drops the first line break after <textarea>, so this one is not text. #}
-  <label class="field">Preconditions
+  <label class="field">{{ _("Preconditions") }}
     <textarea name="preconditions" rows="3" maxlength="5000">
 {{ test_case.preconditions if test_case }}</textarea>
   </label>
   {% if not test_case %}
   <fieldset>
-    <legend>Requirements <span class="muted">(you can change them later)</span></legend>
+    <legend>{{ _("Requirements") }} <span class="muted">{{ _("(you can change them later)") }}</span></legend>
     <div class="choices">
       {% for r in requirements %}
       <label class="choice"><input type="checkbox" name="requirement" value="{{ r.id }}"> {{ r.code }} {{ r.title }}</label>
       {% else %}
-      <p class="muted small">This project has no open requirement yet.</p>
+      <p class="muted small">{{ _("This project has no open requirement yet.") }}</p>
       {% endfor %}
     </div>
   </fieldset>
   {% endif %}
   <div class="form-actions">
-    <a class="button" href="{{ back_url }}">Cancel</a>
-    <button class="button primary" type="submit">Save test case</button>
+    <a class="button" href="{{ back_url }}">{{ _("Cancel") }}</a>
+    <button class="button primary" type="submit">{{ _("Save test case") }}</button>
   </div>
 </form>
 {% endif %}

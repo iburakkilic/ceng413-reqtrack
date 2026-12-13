@@ -1,19 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Home{% endblock %} · ReqTrack</title>
+  <title>{% block title %}{{ _("Home") }}{% endblock %} · ReqTrack</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/app.css?v={{ static_version }}">
   <script src="/static/app.js?v={{ static_version }}" defer></script>
   {% block scripts %}{% endblock %}
 </head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
+<body data-lang="{{ lang }}">
+  <a class="skip-link" href="#main">{{ _("Skip to content") }}</a>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/ui"><span class="brand-mark" aria-hidden="true">R</span>ReqTrack</a>
+      {% set here = request.url.path ~ ("?" ~ request.url.query if request.url.query else "") %}
+      <nav class="lang-switch" aria-label="{{ _("Language") }}">
+        {% for code, name in languages.items() %}
+        <a href="/ui/language/{{ code }}?next={{ here | urlencode }}" lang="{{ code }}" title="{{ name }}"{% if code == lang %} aria-current="true"{% endif %}>{{ code | upper }}</a>
+        {% endfor %}
+      </nav>
     </div>
   </header>
   <div class="layout">
@@ -22,25 +28,25 @@
       {# Choosing a project opens the same page of the current block for that project.
          Plain links in a <details> element: it works without JavaScript too. #}
       <details class="project-switcher">
-        <summary aria-label="Project: {{ project.name if project else 'none' }}. Change project">
-          <span class="switcher-label">Project</span>
-          <span class="switcher-name">{{ project.name if project else "Choose a project" }}{% if project and project.archived %} <span class="pill">archived</span>{% endif %}</span>
+        <summary aria-label="{{ _("Project") }}: {{ project.name if project else '—' }}">
+          <span class="switcher-label">{{ _("Project") }}</span>
+          <span class="switcher-name">{{ project.name if project else _("Choose a project") }}{% if project and project.archived %} <span class="pill">{{ _("archived") }}</span>{% endif %}</span>
           <span class="switcher-chevron" aria-hidden="true"></span>
         </summary>
         <ul class="project-menu">
           {% for p in projects %}
-          <li><a href="/ui/{{ section }}?project_id={{ p.id }}"{% if project and p.id == project.id %} aria-current="true"{% endif %}><span class="project-initial" aria-hidden="true">{{ p.name[:1] | upper }}</span><span class="project-name">{{ p.name }}</span>{% if p.archived %}<span class="pill">archived</span>{% endif %}</a></li>
+          <li><a href="/ui/{{ section }}?project_id={{ p.id }}"{% if project and p.id == project.id %} aria-current="true"{% endif %}><span class="project-initial" aria-hidden="true">{{ p.name[:1] | upper }}</span><span class="project-name">{{ p.name }}</span>{% if p.archived %}<span class="pill">{{ _("archived") }}</span>{% endif %}</a></li>
           {% endfor %}
-          <li class="project-menu-create"><a href="/ui/projects/new{% if project %}?project_id={{ project.id }}{% endif %}"><span class="project-initial" aria-hidden="true">+</span><span class="project-name">Create project</span></a></li>
+          <li class="project-menu-create"><a href="/ui/projects/new{% if project %}?project_id={{ project.id }}{% endif %}"><span class="project-initial" aria-hidden="true">+</span><span class="project-name">{{ _("Create project") }}</span></a></li>
         </ul>
       </details>
       {% endif %}
-      <nav aria-label="Main">
+      <nav aria-label="{{ _("Main") }}">
         {% for key, label, path in menu %}
         {% if path %}
-        <a href="{{ path }}{% if project %}?project_id={{ project.id }}{% endif %}"{% if key == section %} aria-current="page"{% endif %}>{{ label }}</a>
+        <a href="{{ path }}{% if project %}?project_id={{ project.id }}{% endif %}"{% if key == section %} aria-current="page"{% endif %}>{{ _(label) }}</a>
         {% else %}
-        <span class="menu-soon">{{ label }} <small>soon</small></span>
+        <span class="menu-soon">{{ _(label) }} <small>{{ _("soon") }}</small></span>
         {% endif %}
         {% endfor %}
       </nav>

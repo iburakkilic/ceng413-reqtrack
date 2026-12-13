@@ -8,6 +8,58 @@
 
 const POLL_MS = 3000;
 
+// Interface language, chosen with the EN / TR links (see app/i18n.py). Messages written
+// here and the error texts of the JSON API are translated with t(); missing ones stay
+// English. Use {n} for a value: t("Delete step {n}?", { n: 2 }).
+const LANG = document.body.dataset.lang || "en";
+const TR = {
+  "The server could not be reached. Please try again.": "Sunucuya ulaşılamadı. Lütfen tekrar deneyin.",
+  "Something went wrong (error {status}).": "Bir şeyler ters gitti (hata {status}).",
+  "Please write a project name.": "Lütfen bir proje adı yazın.",
+  "Please write an epic title.": "Lütfen bir epik başlığı yazın.",
+  "Please write a title.": "Lütfen bir başlık yazın.",
+  "Please write at least one acceptance criterion.": "Lütfen en az bir kabul kriteri yazın.",
+  "Please enter your name.": "Lütfen adınızı girin.",
+  "Please write an action.": "Lütfen bir eylem yazın.",
+  "Close this sprint? It will become read-only.": "Sprint kapatılsın mı? Salt okunur olacak.",
+  "Delete step {n}?": "{n}. adım silinsin mi?",
+  "Edit step {n}": "{n}. adımı düzenle",
+  "Add a step": "Adım ekle",
+  "Save step": "Adımı kaydet",
+  "Add step": "Adımı ekle",
+  // Error texts of the JSON API.
+  "archived project is read-only": "arşivlenen proje salt okunur",
+  "epic belongs to another project": "epik başka bir projeye ait",
+  "epic has requirements; archive it instead": "epiğin gereksinimleri var; onun yerine arşivleyin",
+  "epic is archived (read-only)": "epik arşivlendi (salt okunur)",
+  "epic not found": "epik bulunamadı",
+  "invalid sprint state transition": "geçersiz sprint durumu değişikliği",
+  "project already has an active sprint": "projenin zaten aktif bir sprinti var",
+  "project is archived (read-only)": "proje arşivlendi (salt okunur)",
+  "project is not empty; archive it instead": "proje boş değil; onun yerine arşivleyin",
+  "project not found": "proje bulunamadı",
+  "requirement belongs to another project": "gereksinim başka bir projeye ait",
+  "requirement not found": "gereksinim bulunamadı",
+  "requirement not in sprint": "gereksinim sprintte değil",
+  "requirement's epic is archived (read-only)": "gereksinimin epiği arşivlendi (salt okunur)",
+  "run not found": "koşu bulunamadı",
+  "sprint belongs to another project": "sprint başka bir projeye ait",
+  "sprint is closed": "sprint kapandı",
+  "sprint is read-only": "sprint salt okunur",
+  "sprint not found": "sprint bulunamadı",
+  "step has recorded results; they must be kept": "adımın kayıtlı sonuçları var; korunmaları gerekir",
+  "step not found": "adım bulunamadı",
+  "step_ids must list every step of the test case exactly once": "step_ids test senaryosunun her adımını tam bir kez içermeli",
+  "test case has no steps": "test senaryosunun adımı yok",
+  "test case has runs; its history must be kept": "test senaryosunun koşuları var; geçmişi korunmalı",
+  "test case not found": "test senaryosu bulunamadı",
+};
+
+function t(text, values = {}) {
+  const template = (LANG === "tr" && TR[text]) || text;
+  return template.replace(/\{(\w+)\}/g, (match, name) => (name in values ? values[name] : match));
+}
+
 // Calls the JSON API. Throws an Error with a readable message when it fails.
 async function callApi(method, url, body) {
   const options = { method, headers: {} };
@@ -19,7 +71,7 @@ async function callApi(method, url, body) {
   try {
     response = await fetch(url, options);
   } catch {
-    throw new Error("The server could not be reached. Please try again.");
+    throw new Error(t("The server could not be reached. Please try again."));
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new Error(errorText(data, response.status));
@@ -29,17 +81,17 @@ async function callApi(method, url, body) {
 // FastAPI sends a text (404, 409) or a list of invalid fields (422) in "detail".
 function errorText(data, status) {
   const detail = data && data.detail;
-  if (typeof detail === "string") return detail;
+  if (typeof detail === "string") return t(detail);
   if (Array.isArray(detail)) {
     return detail.map((e) => `${e.loc.slice(1).join(" ")}: ${e.msg}`).join("; ");
   }
-  return `Something went wrong (error ${status}).`;
+  return t("Something went wrong (error {status}).", { status });
 }
 
 // Every page that saves or deletes has an element with the id "form-error".
 function showError(message) {
   const box = document.getElementById("form-error");
-  box.textContent = message;
+  box.textContent = t(message);
   box.hidden = !message;
   if (message) box.scrollIntoView({ block: "nearest" });
 }
@@ -47,7 +99,7 @@ function showError(message) {
 // Times arrive in UTC; show them in the viewer's own time zone.
 function showLocalTimes(root) {
   for (const time of root.querySelectorAll("time[datetime]")) {
-    time.textContent = new Date(time.dateTime).toLocaleString("en-GB", {
+    time.textContent = new Date(time.dateTime).toLocaleString(LANG === "tr" ? "tr-TR" : "en-GB", {
       day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
     });
   }

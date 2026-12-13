@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set heading = "Edit " ~ epic.title if epic else "New epic" %}
+{% set heading = _("Edit {name}", name=epic.title) if epic else _("New epic") %}
 {% set back_url = "/ui/projects/" ~ target.id %}
 {% block title %}{{ heading }}{% endblock %}
 {% block scripts %}<script src="/static/projects.js?v={{ static_version }}" defer></script>{% endblock %}
@@ -11,40 +11,40 @@
   </div>
   {% if epic and can_delete %}
   <div class="actions">
-    <button class="button danger" type="button" data-delete="/epics/{{ epic.id }}" data-confirm="Delete epic {{ epic.title }}? This cannot be undone." data-next="{{ back_url }}">Delete</button>
+    <button class="button danger" type="button" data-delete="/epics/{{ epic.id }}" data-confirm="{{ _("Delete epic {name}? This cannot be undone.", name=epic.title) }}" data-next="{{ back_url }}">{{ _("Delete") }}</button>
   </div>
   {% endif %}
 </div>
 <p class="error" id="form-error" role="alert" hidden></p>
 {% if read_only %}
-<p class="notice">This {{ "project" if target.archived else "epic" }} is archived, so it is read-only.</p>
+<p class="notice">{{ _("This project is archived, so it is read-only." if target.archived else "This epic is archived, so it is read-only.") }}</p>
 {% if epic and epic.archived and not target.archived %}
 <div class="actions">
-  <button class="button primary" type="button" data-archive="/epics/{{ epic.id }}" data-archived="false" data-next="{{ back_url }}">Unarchive epic</button>
+  <button class="button primary" type="button" data-archive="/epics/{{ epic.id }}" data-archived="false" data-next="{{ back_url }}">{{ _("Unarchive epic") }}</button>
 </div>
 {% endif %}
 {% else %}
-<noscript><p class="notice">Saving needs JavaScript.</p></noscript>
+<noscript><p class="notice">{{ _("Saving needs JavaScript.") }}</p></noscript>
 <form class="card form" id="epic-form" data-url="/epics{% if epic %}/{{ epic.id }}{% endif %}" data-method="{{ 'PATCH' if epic else 'POST' }}" data-project-id="{{ target.id }}">
-  <label class="field">Title
+  <label class="field">{{ _("Title") }}
     <input type="text" name="title" value="{{ epic.title if epic }}" maxlength="200" required>
   </label>
   {# A browser drops the first line break after <textarea>, so this one is not text. #}
-  <label class="field">Description
+  <label class="field">{{ _("Description") }}
     <textarea name="description" rows="3">
 {{ epic.description if epic }}</textarea>
   </label>
   <fieldset>
-    <legend>Priority</legend>
+    <legend>{{ _("Priority") }}</legend>
     <div class="choices">
       {% for p in priorities %}
-      <label class="choice"><input type="radio" name="priority" value="{{ p.value }}"{% if p.value == (epic.priority if epic else "medium") %} checked{% endif %}> {{ p.value | capitalize }}</label>
+      <label class="choice"><input type="radio" name="priority" value="{{ p.value }}"{% if p.value == (epic.priority if epic else "medium") %} checked{% endif %}> {{ _(p.value | capitalize) }}</label>
       {% endfor %}
     </div>
   </fieldset>
   <div class="form-actions">
-    <a class="button" href="{{ back_url }}">Cancel</a>
-    <button class="button primary" type="submit">Save epic</button>
+    <a class="button" href="{{ back_url }}">{{ _("Cancel") }}</a>
+    <button class="button primary" type="submit">{{ _("Save epic") }}</button>
   </div>
 </form>
 {% endif %}

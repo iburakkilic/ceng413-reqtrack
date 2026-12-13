@@ -35,7 +35,7 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-sprint-state]");
   if (!button || button.disabled) return;
   const { sprintState: id, nextState: state } = button.dataset;
-  if (state === "closed" && !window.confirm("Close this sprint? It will become read-only.")) return;
+  if (state === "closed" && !window.confirm(t("Close this sprint? It will become read-only."))) return;
   saveSprintAction(button, "PATCH", `/sprints/${id}/state`, { state },
     () => `/ui/sprints/${id}`);
 });

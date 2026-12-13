@@ -26,7 +26,12 @@ fieldset { border: 0; min-width: 0; }
    edge of a large screen. */
 :root { --page-width: 1440px; }
 .topbar { background: var(--card); border-bottom: 1px solid var(--line); }
-.topbar-inner { display: flex; align-items: center; max-width: var(--page-width); margin-inline: auto; padding: 12px 24px; }
+.topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: var(--page-width); margin-inline: auto; padding: 12px 24px; }
+/* EN / TR at the top right. */
+.lang-switch { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--page); }
+.lang-switch a { min-width: 40px; padding: 4px 10px; border-radius: 999px; color: var(--muted); font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; }
+.lang-switch a:hover { color: var(--text); }
+.lang-switch a[aria-current] { background: var(--card); color: var(--blue-dark); box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--text); text-decoration: none; }
 .brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--blue); color: #fff; font-size: 14px; }
 .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); max-width: var(--page-width); margin-inline: auto; }

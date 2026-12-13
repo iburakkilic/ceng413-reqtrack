@@ -6,22 +6,22 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <a class="back" href="/ui/projects?project_id={{ target.id }}">← Projects &amp; epics</a>
+    <a class="back" href="/ui/projects?project_id={{ target.id }}">{{ _("← Projects & epics") }}</a>
     <div class="title-line">
       <h1 id="title" data-live>{{ target.name }}</h1>
-      <span id="status" data-live>{% if target.archived %}<span class="pill">Archived</span>{% endif %}</span>
+      <span id="status" data-live>{% if target.archived %}<span class="pill">{{ _("Archived") }}</span>{% endif %}</span>
     </div>
-    <div id="archived-notice" data-live>{% if target.archived %}<p class="notice">This project is archived, so it and its epics are read-only.</p>{% endif %}</div>
+    <div id="archived-notice" data-live>{% if target.archived %}<p class="notice">{{ _("This project is archived, so it and its epics are read-only.") }}</p>{% endif %}</div>
   </div>
   <div class="actions" id="project-actions" data-live>
     {% if not target.archived %}
-    <a class="button" href="/ui/projects/{{ target.id }}/edit">Edit</a>
-    <button class="button" type="button" data-archive="/projects/{{ target.id }}" data-archived="true" data-confirm="Archive {{ target.name }}? Archived projects are hidden by default and read-only." data-next="/ui/projects/{{ target.id }}">Archive</button>
+    <a class="button" href="/ui/projects/{{ target.id }}/edit">{{ _("Edit") }}</a>
+    <button class="button" type="button" data-archive="/projects/{{ target.id }}" data-archived="true" data-confirm="{{ _("Archive {name}? Archived projects are hidden by default and read-only.", name=target.name) }}" data-next="/ui/projects/{{ target.id }}">{{ _("Archive") }}</button>
     {% if can_delete %}
-    <button class="button danger" type="button" data-delete="/projects/{{ target.id }}" data-confirm="Delete {{ target.name }}? This cannot be undone." data-next="/ui/projects">Delete</button>
+    <button class="button danger" type="button" data-delete="/projects/{{ target.id }}" data-confirm="{{ _("Delete {name}? This cannot be undone.", name=target.name) }}" data-next="/ui/projects">{{ _("Delete") }}</button>
     {% endif %}
     {% else %}
-    <button class="button primary" type="button" data-archive="/projects/{{ target.id }}" data-archived="false" data-next="/ui/projects/{{ target.id }}">Unarchive</button>
+    <button class="button primary" type="button" data-archive="/projects/{{ target.id }}" data-archived="false" data-next="/ui/projects/{{ target.id }}">{{ _("Unarchive") }}</button>
     {% endif %}
   </div>
 </div>
@@ -30,66 +30,66 @@
 
 <div class="columns">
   <section class="card body" id="text" data-live>
-    <h2>Description</h2>
-    <p class="pre">{{ target.description or "No description." }}</p>
+    <h2>{{ _("Description") }}</h2>
+    <p class="pre">{{ target.description or _("No description.") }}</p>
   </section>
   <aside class="card body" id="facts" data-live>
     <dl>
-      <div><dt>Status</dt><dd>{{ "Archived" if target.archived else "Active" }}</dd></div>
-      <div><dt>Open epics</dt><dd>{{ open_epics }}</dd></div>
-      <div><dt>Requirements</dt><dd><a href="/ui/requirements?project_id={{ target.id }}&amp;include_archived=true">{{ requirement_count }}</a></dd></div>
-      <div><dt>Created</dt><dd>{{ local_time(created_at) }}</dd></div>
+      <div><dt>{{ _("Status") }}</dt><dd>{{ _("Archived" if target.archived else "Active") }}</dd></div>
+      <div><dt>{{ _("Open epics") }}</dt><dd>{{ open_epics }}</dd></div>
+      <div><dt>{{ _("Requirements") }}</dt><dd><a href="/ui/requirements?project_id={{ target.id }}&amp;include_archived=true">{{ requirement_count }}</a></dd></div>
+      <div><dt>{{ _("Created") }}</dt><dd>{{ local_time(created_at) }}</dd></div>
     </dl>
   </aside>
 </div>
 
 <div class="page-head">
   <div>
-    <h2>Epics</h2>
-    <p class="muted small">Sorted by priority (critical to low).</p>
+    <h2>{{ _("Epics") }}</h2>
+    <p class="muted small">{{ _("Sorted by priority (critical to low).") }}</p>
   </div>
   <div id="new-epic" data-live>
     {% if not target.archived %}
-    <a class="button primary" href="/ui/projects/{{ target.id }}/epics/new">+ New epic</a>
+    <a class="button primary" href="/ui/projects/{{ target.id }}/epics/new">{{ _("+ New epic") }}</a>
     {% endif %}
   </div>
 </div>
 
 {% if not target.archived %}
 <form class="card filters" method="get" action="/ui/projects/{{ target.id }}">
-  <label class="check"><input type="checkbox" name="include_archived" value="true" data-autosubmit{% if include_archived %} checked{% endif %}> Show archived epics</label>
-  <noscript><button class="button" type="submit">Apply</button></noscript>
+  <label class="check"><input type="checkbox" name="include_archived" value="true" data-autosubmit{% if include_archived %} checked{% endif %}> {{ _("Show archived epics") }}</label>
+  <noscript><button class="button" type="submit">{{ _("Apply") }}</button></noscript>
 </form>
 {% endif %}
 
 <div class="card table-card" id="epic-rows" data-live>
   {% if epic_rows %}
   <table>
-    <thead><tr><th scope="col">Priority</th><th scope="col">Title</th><th scope="col">Description</th><th scope="col">Requirements</th><th scope="col">Actions</th></tr></thead>
+    <thead><tr><th scope="col">{{ _("Priority") }}</th><th scope="col">{{ _("Title") }}</th><th scope="col">{{ _("Description") }}</th><th scope="col">{{ _("Requirements") }}</th><th scope="col">{{ _("Actions") }}</th></tr></thead>
     <tbody>
       {% for row in epic_rows %}
       {% set e = row.epic %}
       {% set next_url = "/ui/projects/" ~ target.id ~ ("?include_archived=true" if include_archived else "") %}
       <tr>
-        <td>{{ e.priority | capitalize }}</td>
-        <td>{% if not target.archived and not e.archived %}<a class="plain" href="/ui/projects/{{ target.id }}/epics/{{ e.id }}/edit"><strong>{{ e.title }}</strong></a>{% else %}{{ e.title }}{% endif %}{% if e.archived %} <small class="muted">archived</small>{% endif %}</td>
+        <td>{{ _(e.priority | capitalize) }}</td>
+        <td>{% if not target.archived and not e.archived %}<a class="plain" href="/ui/projects/{{ target.id }}/epics/{{ e.id }}/edit"><strong>{{ e.title }}</strong></a>{% else %}{{ e.title }}{% endif %}{% if e.archived %} <small class="muted">{{ _("archived") }}</small>{% endif %}</td>
         <td class="muted">{{ e.description or "—" }}</td>
         <td class="nowrap"><a href="/ui/requirements?project_id={{ target.id }}&amp;epic_id={{ e.id }}&amp;include_archived=true">{{ row.requirement_count }}</a></td>
         <td class="nowrap">
           {% if not target.archived %}
           <div class="actions">
             {% if not e.archived %}
-            <a class="button" href="/ui/projects/{{ target.id }}/epics/{{ e.id }}/edit">Edit</a>
-            <button class="button" type="button" data-archive="/epics/{{ e.id }}" data-archived="true" data-confirm="Archive epic {{ e.title }}?" data-next="{{ next_url }}">Archive</button>
+            <a class="button" href="/ui/projects/{{ target.id }}/epics/{{ e.id }}/edit">{{ _("Edit") }}</a>
+            <button class="button" type="button" data-archive="/epics/{{ e.id }}" data-archived="true" data-confirm="{{ _("Archive epic {name}?", name=e.title) }}" data-next="{{ next_url }}">{{ _("Archive") }}</button>
             {% if row.can_delete %}
-            <button class="button danger" type="button" data-delete="/epics/{{ e.id }}" data-confirm="Delete epic {{ e.title }}? This cannot be undone." data-next="{{ next_url }}">Delete</button>
+            <button class="button danger" type="button" data-delete="/epics/{{ e.id }}" data-confirm="{{ _("Delete epic {name}? This cannot be undone.", name=e.title) }}" data-next="{{ next_url }}">{{ _("Delete") }}</button>
             {% endif %}
             {% else %}
-            <button class="button" type="button" data-archive="/epics/{{ e.id }}" data-archived="false" data-next="/ui/projects/{{ target.id }}?include_archived=true">Unarchive</button>
+            <button class="button" type="button" data-archive="/epics/{{ e.id }}" data-archived="false" data-next="/ui/projects/{{ target.id }}?include_archived=true">{{ _("Unarchive") }}</button>
             {% endif %}
           </div>
           {% else %}
-          <span class="muted small">Read-only</span>
+          <span class="muted small">{{ _("Read-only") }}</span>
           {% endif %}
         </td>
       </tr>
@@ -97,7 +97,7 @@
     </tbody>
   </table>
   {% else %}
-  <p class="empty">{{ "No epics yet for this project." if include_archived or target.archived else "No open epics in this project." }}</p>
+  <p class="empty">{{ _("No epics yet for this project." if include_archived or target.archived else "No open epics in this project.") }}</p>
   {% endif %}
 </div>
 {% endblock %}

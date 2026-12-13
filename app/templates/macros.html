@@ -2,7 +2,7 @@
 
 {# Works for requirement statuses and for test case statuses. #}
 {% macro status_pill(status) -%}
-<span class="pill pill-{{ status.value }}">{{ status.value | replace("_", " ") | capitalize }}</span>
+<span class="pill pill-{{ status.value }}">{{ _(status.value | replace("_", " ") | capitalize) }}</span>
 {%- endmacro %}
 
 {# The time is written in UTC; app.js shows it in the viewer's own time zone. #}

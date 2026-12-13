@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "macros.html" import status_pill, local_time %}
-{% block title %}Run #{{ run.id }}{% endblock %}
+{% block title %}{{ _("Run #{id}", id=run.id) }}{% endblock %}
 {% block scripts %}{% if not read_only %}<script src="/static/run-pages.js?v={{ static_version }}" defer></script>{% endif %}{% endblock %}
 {% block main_attributes %} data-poll{% endblock %}
 {% block content %}
-<p><a class="back" href="/ui/runs?project_id={{ project.id }}">← All runs</a> · <a class="back" href="/ui/test-cases/{{ run.test_case.id }}">{{ run.test_case.code }}</a></p>
+<p><a class="back" href="/ui/runs?project_id={{ project.id }}">{{ _("← All runs") }}</a> · <a class="back" href="/ui/test-cases/{{ run.test_case.id }}">{{ run.test_case.code }}</a></p>
 <div class="page-head">
   <div>
-    <div class="title-line"><h1>Run #{{ run.id }}</h1><span id="run-status" data-live aria-live="polite">{{ status_pill(run_view.status) }}</span></div>
+    <div class="title-line"><h1>{{ _("Run #{id}", id=run.id) }}</h1><span id="run-status" data-live aria-live="polite">{{ status_pill(run_view.status) }}</span></div>
     <p class="muted">{{ run.test_case.code }} · {{ run.test_case.title }}</p>
   </div>
 </div>
@@ -18,39 +18,39 @@
 
 <section class="card body run-facts" id="run-facts" data-live>
   <dl>
-    <div><dt>Executed by</dt><dd>{{ run.executed_by }}</dd></div>
-    <div><dt>Started</dt><dd>{{ local_time(run_view.started_at) }}</dd></div>
-    <div><dt>Sprint</dt><dd>{{ sprint.name if sprint else "—" }}</dd></div>
-    <div><dt>Finished</dt><dd>{{ local_time(run_view.finished_at) if run_view.finished_at else "In progress" }}</dd></div>
+    <div><dt>{{ _("Executed by") }}</dt><dd>{{ run.executed_by }}</dd></div>
+    <div><dt>{{ _("Started") }}</dt><dd>{{ local_time(run_view.started_at) }}</dd></div>
+    <div><dt>{{ _("Sprint") }}</dt><dd>{{ sprint.name if sprint else "—" }}</dd></div>
+    <div><dt>{{ _("Finished") }}</dt><dd>{{ local_time(run_view.finished_at) if run_view.finished_at else _("In progress") }}</dd></div>
   </dl>
 </section>
 
-<section class="run-steps" aria-label="Run steps">
+<section class="run-steps" aria-label="{{ _("Run steps") }}">
   {% for step in run_view.steps %}
   <article class="card body run-step">
     <div id="run-step-{{ step.id }}" data-live>
       <div class="run-step-head">
-        <h2>Step {{ step.position }}</h2>
-        {% if step.result %}{{ status_pill(step.result) }}{% else %}<span class="muted small">No result saved</span>{% endif %}
+        <h2>{{ _("Step {n}", n=step.position) }}</h2>
+        {% if step.result %}{{ status_pill(step.result) }}{% else %}<span class="muted small">{{ _("No result saved") }}</span>{% endif %}
       </div>
-      <h3>Action</h3><p class="pre">{{ step.action }}</p>
-      <h3>Expected result</h3><p class="pre">{{ step.expected_result or "—" }}</p>
+      <h3>{{ _("Action") }}</h3><p class="pre">{{ step.action }}</p>
+      <h3>{{ _("Expected result") }}</h3><p class="pre">{{ step.expected_result or "—" }}</p>
       {% if read_only %}
-      <h3>Actual result</h3><p class="pre">{{ step.actual_result or "—" }}</p>
-      <h3>Note</h3><p class="pre">{{ step.note or "—" }}</p>
+      <h3>{{ _("Actual result") }}</h3><p class="pre">{{ step.actual_result or "—" }}</p>
+      <h3>{{ _("Note") }}</h3><p class="pre">{{ step.note or "—" }}</p>
       {% endif %}
     </div>
     {% if not read_only %}
     <form class="run-result-form" data-run-id="{{ run.id }}" data-step-id="{{ step.id }}">
-      <label class="field">Actual result
+      <label class="field">{{ _("Actual result") }}
         <textarea name="actual_result" rows="2" maxlength="5000">{{ step.actual_result or "" }}</textarea>
       </label>
-      <label class="field">Note
+      <label class="field">{{ _("Note") }}
         <textarea name="note" rows="2" maxlength="5000">{{ step.note or "" }}</textarea>
       </label>
       <div class="form-actions">
-        <button class="button primary" type="button" data-result="passed">Passed</button>
-        <button class="button danger" type="button" data-result="failed">Failed</button>
+        <button class="button primary" type="button" data-result="passed">{{ _("Passed") }}</button>
+        <button class="button danger" type="button" data-result="failed">{{ _("Failed") }}</button>
       </div>
     </form>
     {% endif %}
