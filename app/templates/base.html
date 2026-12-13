@@ -31,6 +31,7 @@
           {% for p in projects %}
           <li><a href="/ui/{{ section }}?project_id={{ p.id }}"{% if project and p.id == project.id %} aria-current="true"{% endif %}><span class="project-initial" aria-hidden="true">{{ p.name[:1] | upper }}</span><span class="project-name">{{ p.name }}</span>{% if p.archived %}<span class="pill">archived</span>{% endif %}</a></li>
           {% endfor %}
+          <li class="project-menu-create"><a href="/ui/projects/new{% if project %}?project_id={{ project.id }}{% endif %}"><span class="project-initial" aria-hidden="true">+</span><span class="project-name">Create project</span></a></li>
         </ul>
       </details>
       {% endif %}

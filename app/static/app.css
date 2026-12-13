@@ -53,6 +53,9 @@ fieldset { border: 0; min-width: 0; }
 .project-menu a[aria-current]::after { content: "✓"; margin-left: auto; }
 .project-initial { display: grid; place-items: center; flex: 0 0 26px; height: 26px; border-radius: 7px; background: var(--grey-soft); color: #3d4654; font-size: 12px; font-weight: 700; }
 .project-menu a[aria-current] .project-initial { background: var(--blue); color: #fff; }
+.project-menu-create { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.project-menu-create a { color: var(--blue); font-weight: 600; }
+.project-menu-create .project-initial { background: var(--blue-soft); color: var(--blue); font-size: 16px; }
 .project-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-soon { color: #6b7380; }
 main { display: flex; flex-direction: column; gap: 20px; padding: 24px 28px 48px; min-width: 0; }
