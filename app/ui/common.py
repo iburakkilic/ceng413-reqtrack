@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app import i18n
 from app.models import Project
+from app.ui import theme as themes
 
 APP_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = APP_DIR / "static"
@@ -98,6 +99,7 @@ def render(
                 "project": project,
                 "projects": projects,
                 "lang": lang,
+                "theme": themes.pick(request.cookies.get(themes.COOKIE)),
                 **context,
             },
             status_code=status_code,

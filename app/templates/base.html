@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ lang }}">
+<html lang="{{ lang }}" data-theme="{{ theme }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -45,11 +45,15 @@
     <header class="topbar">
       <div class="topbar-inner">
         {% set here = request.url.path ~ ("?" ~ request.url.query if request.url.query else "") %}
+        <div class="top-switches">
+        {% set other = "light" if theme == "dark" else "dark" %}
+        <a class="theme-switch" href="/ui/theme/{{ other }}?next={{ here | urlencode }}" title="{{ _("Light mode" if theme == "dark" else "Dark mode") }}" aria-label="{{ _("Light mode" if theme == "dark" else "Dark mode") }}"><span aria-hidden="true">{{ "☀" if theme == "dark" else "☾" }}</span></a>
         <nav class="lang-switch" aria-label="{{ _("Language") }}">
           {% for code, name in languages.items() %}
           <a href="/ui/language/{{ code }}?next={{ here | urlencode }}" lang="{{ code }}" title="{{ name }}"{% if code == lang %} aria-current="true"{% endif %}>{{ code | upper }}</a>
           {% endfor %}
         </nav>
+        </div>
       </div>
     </header>
     <main id="main"{% block main_attributes %}{% endblock %}>

@@ -102,7 +102,7 @@ def pages(data):
 
 def test_english_is_the_default(client, data):
     html = client.get(f"/ui/dashboard?project_id={data['project']['id']}").text
-    assert '<html lang="en">' in html and '<body data-lang="en">' in html
+    assert '<html lang="en" ' in html and '<body data-lang="en">' in html
     assert ">Test cases</a>" in html and "<h1>Dashboard</h1>" in html
     assert 'lang="en" title="English" aria-current="true">EN</a>' in html
     assert 'lang="tr" title="Türkçe">TR</a>' in html
@@ -123,7 +123,7 @@ def test_switching_to_turkish_sets_a_cookie_and_goes_back(client, data):
     assert "Max-Age=31536000" in cookie and "SameSite=lax" in cookie
 
     html = client.get(f"/ui/dashboard?project_id={data['project']['id']}").text
-    assert '<html lang="tr">' in html and '<body data-lang="tr">' in html
+    assert '<html lang="tr" ' in html and '<body data-lang="tr">' in html
     assert "<h1>Gösterge paneli</h1>" in html
     assert ">Test senaryoları</a>" in html and ">İzlenebilirlik</a>" in html
     assert '<span class="pill pill-failed">Başarısız</span>' in html
@@ -146,7 +146,7 @@ def test_unknown_language_and_unsafe_next(client):
     response = client.get("/ui/language/de", follow_redirects=False)
     assert response.headers["set-cookie"].startswith("lang=en;")
     client.cookies.set("lang", "xx")
-    assert '<html lang="en">' in client.get("/ui/dashboard").text
+    assert '<html lang="en" ' in client.get("/ui/dashboard").text
 
 
 def test_every_page_renders_in_turkish(client, data):
@@ -155,7 +155,7 @@ def test_every_page_renders_in_turkish(client, data):
         response = client.get(path)
         assert response.status_code == 200, path
         html = response.text
-        assert '<html lang="tr">' in html, path
+        assert '<html lang="tr" ' in html, path
         # A few English interface words that must not be left on a Turkish page.
         visible = re.sub(r"<[^>]+>", " ", html)
         for word in ("All statuses", "No description.", "Cancel", "Archive "):

@@ -29,6 +29,7 @@ from app.ui import requirements as requirements_ui
 from app.ui import runs as runs_ui
 from app.ui import sprints as sprints_ui
 from app.ui import test_cases as test_cases_ui
+from app.ui import theme as theme_ui
 from app.ui import traceability as traceability_ui
 from app.ui.common import STATIC_DIR
 
@@ -93,6 +94,7 @@ app.include_router(requirements_ui.router)
 app.include_router(runs_ui.router)
 app.include_router(sprints_ui.router)
 app.include_router(test_cases_ui.router)
+app.include_router(theme_ui.router)
 app.include_router(traceability_ui.router)
 
 

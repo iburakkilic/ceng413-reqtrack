@@ -76,6 +76,10 @@ The choice is kept in a `lang` cookie in the browser (the server keeps no state)
 translated, never what users write. Texts live in `app/i18n.py` (Python and templates) and in `app/static/app.js`
 (script messages and API errors); a test fails when a template text has no Turkish translation.
 
+**Theme.** The moon / sun button next to EN / TR switches between the light (default) and the dark theme.
+Like the language, the choice is a `theme` cookie in the browser. All colours in `app/static/app.css` are
+variables; the dark theme gives them dark values.
+
 Requirements API rules:
 
 - A requirement needs a title and at least one acceptance criterion. Codes are
@@ -237,6 +241,7 @@ app/
   routers/board.py         /sprints/{id}/board API
   ui/common.py             shared by all HTML pages: layout, menu, project switcher
   ui/language.py           EN / TR switch (/ui/language/{code})
+  ui/theme.py              light / dark theme switch (/ui/theme/{name})
   ui/dashboard.py          dashboard, the first page (/ui/dashboard)
   ui/projects.py           project and epic pages (/ui/projects)
   ui/requirements.py       requirement pages (/ui/requirements)
