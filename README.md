@@ -58,7 +58,11 @@ Interactive documentation: `/docs` (Swagger UI).
 
 The site (`/`) opens the HTML pages at `/ui` (the shared layout, the project and epic pages at `/ui/projects`,
 the requirement pages at `/ui/requirements`, the test case pages at `/ui/test-cases`, the sprint pages at `/ui/sprints`,
-the sprint board at `/ui/board`, and run pages at `/ui/runs/{id}`). They read from the database and save through the JSON API above.
+the sprint board at `/ui/board`, run pages at `/ui/runs/{id}`, and the traceability page at `/ui/traceability`). They read from the database and save through the JSON API above.
+The **traceability page** shows the chain of the course slides, epic → requirement → test case → step → result:
+per epic, every requirement with its status and linked test cases, and for each test case the result of every step
+in its latest run. It also shows the gaps: requirements without tests (with a filter) and test cases without a
+requirement, and the share of requirements that have tests.
 Open pages update themselves every 3 seconds when a test result changes (FR-23).
 
 Requirements API rules:
@@ -204,6 +208,7 @@ app/
   ui/sprints.py            sprint pages (/ui/sprints)
   ui/board.py              sprint board (/ui/board)
   ui/runs.py               run pages (/ui/runs/{id})
+  ui/traceability.py       traceability page (/ui/traceability)
   templates/               Jinja2 templates (base.html is the shared layout)
   static/                  CSS and JavaScript, no framework
 tests/                     pytest tests (status rules, models, API)

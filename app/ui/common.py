@@ -33,6 +33,7 @@ MENU: list[tuple[str, str, str | None]] = [
     ("test-cases", "Test cases", "/ui/test-cases"),
     ("sprints", "Sprints", "/ui/sprints"),
     ("board", "Sprint board", "/ui/board"),
+    ("traceability", "Traceability", "/ui/traceability"),
 ]
 
 
