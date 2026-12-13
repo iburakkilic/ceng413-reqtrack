@@ -106,6 +106,10 @@ def test_board_page_defaults_to_active_sprint_and_shows_live_columns(client):
     assert requirement["code"] in html and requirement["title"] in html
     assert "Waiting" in html and "Failed" in html and "Verified" in html
     assert 'id="board-waiting" data-live' in html
+    # Column titles carry their status colour (yellow, red, green in app.css).
+    assert '<h2 class="column-title-waiting">Waiting</h2>' in html
+    assert '<h2 class="column-title-failed">Failed</h2>' in html
+    assert '<h2 class="column-title-verified">Verified</h2>' in html
     assert 'id="board-failed" data-live' in html
     assert 'id="board-verified" data-live' in html
     assert 'id="main" data-poll' in html
