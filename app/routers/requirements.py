@@ -5,8 +5,8 @@
 - FR-07 filter by project, epic, priority, status and text search
 - FR-08 detail with the linked test cases and their current status
 
-Until the project and epic API (FR-01 ... FR-04) exists, a requirement created without
-an epic_id goes into a default project and epic, so this API works on its own.
+A requirement created without an epic_id goes into a default project and epic (kept
+from before the project and epic API existed), so this API also works on its own.
 
 Archived projects and epics are read-only: their requirements cannot be created,
 edited or deleted (409), and they are hidden from the list unless include_archived=true.
