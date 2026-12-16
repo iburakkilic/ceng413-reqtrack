@@ -10,7 +10,7 @@ WORKDIR /app
 # old pip in the image shows up in the image scan), create a non-root user.
 # The build cache reuses this layer while the command text stays the same, so new
 # security fixes are not picked up. Change the date below to force a fresh upgrade.
-RUN echo "security updates: 2026-12-10" \
+RUN echo "security updates: 2026-12-16" \
  && apt-get update && apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/* \
  && python -m pip uninstall -y pip \
